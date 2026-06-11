@@ -12,8 +12,8 @@ const colors = {
   textMuted: '#9ca3af',
   glassBorder: 'rgba(253, 203, 9, 0.2)',
   gridLines: 'rgba(255, 255, 255, 0.05)',
-  // Diferentes tonos de amarillo/gris para gráficas multidimensionales
-  palette: ['#FDCB09', '#eab308', '#ca8a04', '#a16207', '#4b5563', '#374151']
+  // Paleta vibrante de alto contraste (sin naranja para evitar confusión con el amarillo)
+  palette: ['#FDCB09', '#4361EE', '#E71D36', '#2EC4B6', '#7209B7', '#4ADE80', '#F72585']
 };
 
 // Configurar defaults globales de Chart.js para Dark Theme
@@ -363,8 +363,19 @@ function renderKPIs(data) {
     document.getElementById("kpi-distributors-pct").textContent = `(${distPercent}%)`;
   }
 
-  document.getElementById("kpi-branch").textContent = topBranch;
-  document.getElementById("kpi-branch").title = topBranch;
+  // Sucursal Líder
+  const branches = countBy(data, 'branch');
+  delete branches['Online'];
+  if (Object.keys(branches).length > 0) {
+    const topBranch = Object.keys(branches).reduce((a, b) => branches[a] > branches[b] ? a : b);
+    document.getElementById('kpi-branch').textContent = topBranch;
+    const el = document.getElementById('kpi-branch-count');
+    if (el) el.textContent = branches[topBranch];
+  } else {
+    document.getElementById('kpi-branch').textContent = "N/A";
+    const el = document.getElementById('kpi-branch-count');
+    if (el) el.textContent = "0";
+  }
 }
 
 // ------------------------------------------------------------------
