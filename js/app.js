@@ -213,6 +213,19 @@ function parseData(rawData) {
     const valFranquicia = String(rawFranquicia || "").toLowerCase().trim();
     const valStatus = String(rawStatus || "").toLowerCase().trim();
 
+    // Limpieza de nombre de sucursal
+    let cleanBranch = "Online";
+    if (rawBranch) {
+      const bLow = String(rawBranch).toLowerCase();
+      if (bLow.includes("vallarta")) cleanBranch = "Vallarta";
+      else if (bLow.includes("juárez") || bLow.includes("juarez")) cleanBranch = "Juárez";
+      else if (bLow.includes("colón") || bLow.includes("colon")) cleanBranch = "Colón";
+      else if (bLow.includes("obregón") || bLow.includes("obregon")) cleanBranch = "Obregón";
+      else if (bLow.includes("punto sur")) cleanBranch = "Plaza Punto Sur";
+      else if (bLow.includes("puebla")) cleanBranch = "Puebla";
+      else cleanBranch = String(rawBranch).replace(/\s*\d+\.?$/, "").trim();
+    }
+
     const localDateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
     return {
@@ -226,7 +239,7 @@ function parseData(rawData) {
       isNewInElectric: valStatus.includes("todavía no") || valStatus.includes("todavia no") || valStatus.includes("no me subo") || valStatus === "no",
       status: rawStatus || "No respondido",
       franchise: valFranquicia === 'sí' || valFranquicia === 'si' || rawFranquicia === true,
-      branch: rawBranch || "Online",
+      branch: cleanBranch,
       product: rawProduct || "Aún no decido"
     };
   });
