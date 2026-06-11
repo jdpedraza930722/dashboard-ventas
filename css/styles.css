@@ -6,10 +6,15 @@
   --glass-border: rgba(253, 203, 9, 0.15);
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   background-color: var(--dark-bg);
   color: #E0E0E0;
   font-family: 'Inter', sans-serif;
+  padding-bottom: env(safe-area-inset-bottom);
 }
 
 /* Glassmorphism utility */

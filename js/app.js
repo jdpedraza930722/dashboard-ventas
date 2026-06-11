@@ -43,6 +43,28 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 });
 
+// Lógica del Menú Móvil (Hamburguesa / Drawer)
+window.toggleMobileMenu = function() {
+  const menu = document.getElementById('mobile-menu');
+  const drawer = document.getElementById('mobile-drawer');
+  
+  if (menu.classList.contains('hidden')) {
+    menu.classList.remove('hidden', 'pointer-events-none');
+    setTimeout(() => {
+      menu.classList.remove('opacity-0');
+      if (drawer) drawer.classList.remove('translate-x-full');
+    }, 10);
+    document.body.style.overflow = 'hidden'; // Bloquear scroll de fondo
+  } else {
+    menu.classList.add('opacity-0');
+    if (drawer) drawer.classList.add('translate-x-full');
+    document.body.style.overflow = ''; // Restaurar scroll
+    setTimeout(() => {
+      menu.classList.add('hidden', 'pointer-events-none');
+    }, 300); // Igual a duration-300
+  }
+};
+
 async function init() {
   setLoading(true);
   try {
