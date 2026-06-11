@@ -255,7 +255,6 @@ function renderAll(data) {
   if (!data || data.length === 0) return;
 
   renderKPIs(data);
-  renderTable(data);
 
   // Agrupaciones
   const byBranch = countBy(data, 'branch');
@@ -300,43 +299,6 @@ function renderKPIs(data) {
   animateValue("kpi-franchise", 0, newElectricPercent, 1000, "%");
 
   document.getElementById("kpi-branch").textContent = topBranch;
-}
-
-function renderTable(data) {
-  const tbody = document.getElementById('table-body');
-  tbody.innerHTML = '';
-
-  // Ordenar descendente (más reciente primero) y tomar los últimos 10
-  const recent = [...data].sort((a, b) => b.dateObj - a.dateObj).slice(0, 10);
-
-  recent.forEach(lead => {
-    // Ofuscar
-    const phone = lead.phone ? lead.phone.slice(0, 3) + "****" + lead.phone.slice(-3) : "N/A";
-    const email = lead.email ? lead.email.split('@')[0].slice(0, 2) + "***@" + (lead.email.split('@')[1] || '') : "N/A";
-
-    const tr = document.createElement('tr');
-    tr.className = "hover:bg-brand-yellow/5 transition-colors";
-
-    tr.innerHTML = `
-      <td class="px-4 py-3 text-gray-400">
-        <div class="text-white">${lead.dateObj.toLocaleDateString()}</div>
-        <div class="text-xs">${lead.dateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
-      </td>
-      <td class="px-4 py-3 font-medium text-white">${lead.name}</td>
-      <td class="px-4 py-3 text-xs">
-        <div>${phone}</div>
-        <div class="text-gray-500">${email}</div>
-      </td>
-      <td class="px-4 py-3">
-        <span class="bg-brand-yellow/10 text-brand-yellow px-2 py-1 rounded text-xs border border-brand-yellow/20">${lead.branch}</span>
-      </td>
-      <td class="px-4 py-3 truncate max-w-[150px]" title="${lead.product}">${lead.product}</td>
-      <td class="px-4 py-3">
-        <span class="px-2 py-1 rounded text-xs font-medium border ${lead.franchise ? 'bg-green-500/10 text-green-400 border-green-500/20' : 'bg-white/5 text-gray-400 border-white/10'}">${lead.franchise ? 'Sí' : 'No'}</span>
-      </td>
-    `;
-    tbody.appendChild(tr);
-  });
 }
 
 // ------------------------------------------------------------------
