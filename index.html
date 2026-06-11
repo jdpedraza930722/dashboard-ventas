@@ -65,22 +65,18 @@
     <!-- Block 1: KPIs -->
     <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
       <div class="glass-panel p-5 relative overflow-hidden group hover:border-brand-yellow/30 transition-colors">
-        <div class="absolute top-0 right-0 w-16 h-16 bg-brand-yellow/10 rounded-bl-full group-hover:bg-brand-yellow/20 transition-colors"></div>
-        <p class="text-sm text-gray-400 mb-1">Total Leads</p>
+        <p class="text-sm text-gray-400 mb-1">Total Canjeados</p>
         <h2 class="text-3xl font-bold text-white" id="kpi-total">--</h2>
       </div>
       <div class="glass-panel p-5 relative overflow-hidden group hover:border-brand-yellow/30 transition-colors">
-        <div class="absolute top-0 right-0 w-16 h-16 bg-brand-yellow/10 rounded-bl-full group-hover:bg-brand-yellow/20 transition-colors"></div>
-        <p class="text-sm text-gray-400 mb-1">Leads Hoy</p>
+        <p class="text-sm text-gray-400 mb-1">Canjeados Hoy</p>
         <h2 class="text-3xl font-bold text-white" id="kpi-today">--</h2>
       </div>
       <div class="glass-panel p-5 relative overflow-hidden group hover:border-brand-yellow/30 transition-colors">
-        <div class="absolute top-0 right-0 w-16 h-16 bg-brand-yellow/10 rounded-bl-full group-hover:bg-brand-yellow/20 transition-colors"></div>
-        <p class="text-sm text-gray-400 mb-1">Interés Franquicia</p>
+        <p class="text-sm text-gray-400 mb-1">Nuevos en Eléctrico</p>
         <h2 class="text-3xl font-bold text-brand-yellow" id="kpi-franchise">--%</h2>
       </div>
       <div class="glass-panel p-5 relative overflow-hidden group hover:border-brand-yellow/30 transition-colors">
-        <div class="absolute top-0 right-0 w-16 h-16 bg-brand-yellow/10 rounded-bl-full group-hover:bg-brand-yellow/20 transition-colors"></div>
         <p class="text-sm text-gray-400 mb-1">Sucursal Líder</p>
         <h2 class="text-xl font-bold text-white mt-1 leading-tight" id="kpi-branch">--</h2>
       </div>
@@ -89,37 +85,29 @@
     <!-- Charts Row 1 -->
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
       <!-- Block 6: Timeline -->
-      <div class="glass-panel p-5 lg:col-span-2 flex flex-col">
-        <h3 class="text-lg font-semibold text-white mb-4">Captación en el tiempo</h3>
+      <div class="glass-panel p-5 lg:col-span-3 flex flex-col">
+        <h3 class="text-lg font-semibold text-white mb-4">Evolución de Canjes</h3>
         <div class="flex-1 relative w-full h-full min-h-[250px]">
           <canvas id="timelineChart"></canvas>
-        </div>
-      </div>
-      
-      <!-- Block 3: Products -->
-      <div class="glass-panel p-5 flex flex-col">
-        <h3 class="text-lg font-semibold text-white mb-4">Productos de Interés</h3>
-        <div class="flex-1 relative w-full h-full min-h-[250px] flex items-center justify-center">
-          <canvas id="productsChart"></canvas>
         </div>
       </div>
     </div>
 
     <!-- Charts Row 2 -->
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
       <!-- Block 2: Branches -->
-      <div class="glass-panel p-5 lg:col-span-2 flex flex-col">
-        <h3 class="text-lg font-semibold text-white mb-4">Distribución por Sucursal</h3>
+      <div class="glass-panel p-5 flex flex-col">
+        <h3 class="text-lg font-semibold text-white mb-4">Canjes por Sucursal</h3>
         <div class="flex-1 relative w-full h-full min-h-[250px]">
           <canvas id="branchesChart"></canvas>
         </div>
       </div>
 
-      <!-- Block 4: Channels -->
+      <!-- Block 3: Products -->
       <div class="glass-panel p-5 flex flex-col">
-        <h3 class="text-lg font-semibold text-white mb-4">Canal Preferido</h3>
+        <h3 class="text-lg font-semibold text-white mb-4">Productos más solicitados</h3>
         <div class="flex-1 relative w-full h-full min-h-[250px] flex items-center justify-center">
-          <canvas id="channelsChart"></canvas>
+          <canvas id="productsChart"></canvas>
         </div>
       </div>
     </div>
@@ -180,8 +168,8 @@
               <th class="px-4 py-3">Nombre</th>
               <th class="px-4 py-3">Contacto</th>
               <th class="px-4 py-3">Sucursal</th>
-              <th class="px-4 py-3">Producto</th>
-              <th class="px-4 py-3 rounded-tr-lg">Canal</th>
+              <th class="px-4 py-3">Equipo Comprado</th>
+              <th class="px-4 py-3 rounded-tr-lg">Potencial Distribuidor</th>
             </tr>
           </thead>
           <tbody id="table-body" class="divide-y divide-white/5 text-gray-300">

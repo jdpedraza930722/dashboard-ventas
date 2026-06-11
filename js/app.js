@@ -111,15 +111,48 @@ function parseData(rawData) {
   let dataArray = rawData;
   // Si n8n devuelve un objeto con un arreglo adentro en vez del arreglo directo
   if (!Array.isArray(dataArray)) {
-    if (dataArray && Array.isArray(dataArray.data)) {
-      dataArray = dataArray.data;
-    } else if (dataArray && Array.isArray(dataArray.items)) {
-      dataArray = dataArray.items;
-    } else {
-      console.error("Estructura no reconocida:", rawData);
-      throw new Error("El formato de datos no es un arreglo válido");
+    if (dataArray.data && Array.isArray(dataArray.data)) dataArray = dataArray.data;
+    else if (dataArray.items && Array.isArray(dataArray.items)) dataArray = dataArray.items;
+    else if (dataArray.json) {
+      if (Array.isArray(dataArray.json)) dataArray = dataArray.json;
+      else dataArray = [dataArray.json];
     }
+    else dataArray = [dataArray];
   }
+
+  // Función robusta para interpretar fechas de Google Sheets (usualmente DD/MM/YYYY HH:mm:ss)
+  const parseDateRobust = (dateString) => {
+    if (!dateString) return new Date();
+    const str = String(dateString).trim();
+    if (str.includes("T") || str.match(/^\d{4}-\d{2}-\d{2}/)) return new Date(str);
+    
+    const parts = str.split(' ');
+    const dPart = parts[0];
+    const tPart = parts[1] || "00:00:00";
+    
+    if (dPart.includes('/')) {
+      const dParts = dPart.split('/');
+      if (dParts.length === 3) {
+        let day = parseInt(dParts[0], 10);
+        let month = parseInt(dParts[1], 10);
+        let year = parseInt(dParts[2], 10);
+        
+        // Si el año viene en 2 dígitos
+        if (year < 100) year += 2000;
+        
+        // Asumir DD/MM/YYYY, pero si mes > 12 significa que vino MM/DD/YYYY
+        if (month > 12) {
+          const temp = day;
+          day = month;
+          month = temp;
+        }
+        
+        return new Date(`${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}T${tPart}`);
+      }
+    }
+    const fallback = new Date(str);
+    return isNaN(fallback.getTime()) ? new Date() : fallback;
+  };
 
   // N8n suele envolver los datos en una propiedad "json" internamente
   dataArray = dataArray.map(item => item.json ? item.json : item);
@@ -128,22 +161,25 @@ function parseData(rawData) {
   dataArray = dataArray.filter(row => row["Marca temporal"]);
 
   // Ordenar cronológicamente (más antiguo a más nuevo) para la línea de tiempo
-  dataArray.sort((a, b) => new Date(a["Marca temporal"]) - new Date(b["Marca temporal"]));
+  dataArray.sort((a, b) => parseDateRobust(a["Marca temporal"]) - parseDateRobust(b["Marca temporal"]));
   
   const parsed = dataArray.map(row => {
-    const d = new Date(row["Marca temporal"]);
-    const valFranquicia = String(row["¿Te interesa información para emprender con Honey Whale?"]).toLowerCase().trim();
+    const d = parseDateRobust(row["Marca temporal"]);
+    const valFranquicia = String(row["¿Te interesa información para emprender con Honey Whale?"] || "").toLowerCase().trim();
+    const valStatus = String(row["¿Ya ruedas en eléctrico o aún no te subes al futuro?"] || "").toLowerCase().trim();
+    
+    const localDateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     
     return {
       dateObj: d,
-      dateStr: d.toISOString().split('T')[0],
+      dateStr: localDateStr,
       hour: d.getHours(),
       dayOfWeek: d.getDay(), // 0 = Dom, 1 = Lun...
       name: row["Nombre"] || "Anónimo",
       phone: row["Número de Celular"] || "",
       email: row["Correo Electrónico"] || "",
+      isNewInElectric: valStatus.includes("aún no") || valStatus.includes("aun no"),
       status: row["¿Ya ruedas en eléctrico o aún no te subes al futuro?"] || "No respondido",
-      channel: row["¿Por qué medio prefieres recibir el Certificado de descuento de $1000?"] || "No respondido",
       franchise: valFranquicia === 'sí' || valFranquicia === 'si' || row["¿Te interesa información para emprender con Honey Whale?"] === true,
       branch: row["¿En qué sucursal estás solicitando tu certificado de $1000?"] || "Online",
       product: row["¿Qué equipo Honey Whale vas a comprar?"] || "Aún no decido"
@@ -166,13 +202,11 @@ function renderAll(data) {
   // Agrupaciones
   const byBranch = countBy(data, 'branch');
   const byProduct = countBy(data, 'product');
-  const byChannel = countBy(data, 'channel');
   const timeline = aggregateTimeline(data);
   const hourly = countBy(data, 'hour');
   
   renderBranchesChart(byBranch);
   renderProductsChart(byProduct);
-  renderChannelsChart(byChannel);
   renderTimelineChart(timeline);
   renderHourlyChart(hourly);
   renderProfileChart(data);
@@ -182,13 +216,14 @@ function renderAll(data) {
 function renderKPIs(data) {
   const total = data.length;
   
-  // Leads hoy
-  const todayStr = new Date().toISOString().split('T')[0];
+  // Leads hoy (usando zona horaria local, no UTC)
+  const now = new Date();
+  const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   const todayCount = data.filter(d => d.dateStr === todayStr).length;
   
-  // Interés Franquicia
-  const franchiseCount = data.filter(d => d.franchise).length;
-  const franchisePercent = total > 0 ? Math.round((franchiseCount / total) * 100) : 0;
+  // Nuevos en Eléctrico (tasa de conversión a eléctrico)
+  const newElectricCount = data.filter(d => d.isNewInElectric).length;
+  const newElectricPercent = total > 0 ? Math.round((newElectricCount / total) * 100) : 0;
   
   // Sucursal líder
   const byBranch = countBy(data, 'branch');
@@ -204,7 +239,7 @@ function renderKPIs(data) {
   // Animación para contadores
   animateValue("kpi-total", 0, total, 1000);
   animateValue("kpi-today", 0, todayCount, 1000);
-  animateValue("kpi-franchise", 0, franchisePercent, 1000, "%");
+  animateValue("kpi-franchise", 0, newElectricPercent, 1000, "%");
   
   document.getElementById("kpi-branch").textContent = topBranch;
 }
@@ -238,19 +273,12 @@ function renderTable(data) {
         <span class="bg-brand-yellow/10 text-brand-yellow px-2 py-1 rounded text-xs border border-brand-yellow/20">${lead.branch}</span>
       </td>
       <td class="px-4 py-3 truncate max-w-[150px]" title="${lead.product}">${lead.product}</td>
-      <td class="px-4 py-3 text-gray-400 flex items-center gap-2">
-        ${getChannelIcon(lead.channel)} ${lead.channel}
+      <td class="px-4 py-3">
+        <span class="px-2 py-1 rounded text-xs font-medium border ${lead.franchise ? 'bg-green-500/10 text-green-400 border-green-500/20' : 'bg-white/5 text-gray-400 border-white/10'}">${lead.franchise ? 'Sí' : 'No'}</span>
       </td>
     `;
     tbody.appendChild(tr);
   });
-}
-
-function getChannelIcon(channel) {
-  const c = channel.toLowerCase();
-  if (c.includes('whatsapp') || c.includes('wa')) return '💬';
-  if (c.includes('correo') || c.includes('email')) return '✉️';
-  return '📱';
 }
 
 // ------------------------------------------------------------------
@@ -321,33 +349,6 @@ function renderProductsChart(byProduct) {
       responsive: true,
       maintainAspectRatio: false,
       cutout: '70%',
-      plugins: {
-        legend: { position: 'bottom', labels: { boxWidth: 12, usePointStyle: true } }
-      }
-    }
-  });
-}
-
-function renderChannelsChart(byChannel) {
-  destroyChart('channelsChart');
-  const ctx = document.getElementById('channelsChart').getContext('2d');
-  
-  charts['channelsChart'] = new Chart(ctx, {
-    type: 'doughnut',
-    data: {
-      labels: Object.keys(byChannel),
-      datasets: [{
-        data: Object.values(byChannel),
-        backgroundColor: ['#eab308', '#4b5563', '#111111', '#ca8a04'],
-        borderWidth: 1,
-        borderColor: colors.yellow,
-        hoverOffset: 4
-      }]
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      cutout: '60%',
       plugins: {
         legend: { position: 'bottom', labels: { boxWidth: 12, usePointStyle: true } }
       }
@@ -607,10 +608,16 @@ function animateValue(id, start, end, duration, suffix = "") {
 // ------------------------------------------------------------------
 
 function generateMockData() {
-  const sucursales = ["CDMX Centro", "Guadalajara", "Monterrey", "Querétaro", "Puebla"];
-  const productos = ["Scooter X1", "Bicicleta E-Volt", "Scooter Pro Max", "Moto City 2000"];
-  const canales = ["WhatsApp", "Email", "Llamada"];
-  const estados = ["Sí", "No", "Tal vez"];
+  const sucursales = [
+    "Vallarta 1696", 
+    "Juárez 273", 
+    "Colón 108", 
+    "Obregón 236", 
+    "Plaza Punto Sur Local 116", 
+    "Puebla, Av. 2 Poniente 1103."
+  ];
+  const productos = ["Scooter", "Bicicleta y Motonetas", "Moto y Trimoto"];
+  const estados = ["Sí", "aún no te subes al futuro"];
   
   const data = [];
   const totalLeads = 185;
@@ -633,7 +640,6 @@ function generateMockData() {
       "Número de Celular": `55${Math.floor(10000000 + Math.random() * 90000000)}`,
       "Correo Electrónico": `user${i+1}@example.com`,
       "¿Ya ruedas en eléctrico o aún no te subes al futuro?": estados[Math.floor(Math.random() * estados.length)],
-      "¿Por qué medio prefieres recibir el Certificado de descuento de $1000?": canales[Math.floor(Math.random() * canales.length)],
       "¿Te interesa información para emprender con Honey Whale?": Math.random() > 0.7 ? "Sí" : "No",
       "¿En qué sucursal estás solicitando tu certificado de $1000?": sucursales[Math.floor(Math.random() * sucursales.length)],
       "¿Qué equipo Honey Whale vas a comprar?": productos[Math.floor(Math.random() * productos.length)]
@@ -645,14 +651,13 @@ function generateMockData() {
      todayDate.setHours(10 + j);
      data.push({
       "Marca temporal": todayDate.toISOString(),
-      "Nombre": `Lead Fresco ${j+1}`,
+      "Nombre": `Cliente Hoy ${j+1}`,
       "Número de Celular": `559999888${j}`,
       "Correo Electrónico": `nuevo${j}@example.com`,
-      "¿Ya ruedas en eléctrico o aún no te subes al futuro?": "Sí",
-      "¿Por qué medio prefieres recibir el Certificado de descuento de $1000?": "WhatsApp",
+      "¿Ya ruedas en eléctrico o aún no te subes al futuro?": "aún no te subes al futuro",
       "¿Te interesa información para emprender con Honey Whale?": "Sí",
-      "¿En qué sucursal estás solicitando tu certificado de $1000?": "CDMX Centro",
-      "¿Qué equipo Honey Whale vas a comprar?": "Scooter X1"
+      "¿En qué sucursal estás solicitando tu certificado de $1000?": "Vallarta 1696",
+      "¿Qué equipo Honey Whale vas a comprar?": "Scooter"
     });
   }
   
