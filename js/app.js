@@ -3,27 +3,28 @@
 // Chart instances para poder destruirlas antes de re-renderizar
 let charts = {};
 
-// Paleta de colores
+// Paleta de colores (Amarillo y Negro)
 const colors = {
-  yellow: '#DFFF00',
-  green: '#39FF14',
-  gray: '#2d3748',
+  yellow: '#FDCB09',
+  black: '#000000',
+  darkGray: '#111111',
   white: '#ffffff',
-  textMuted: '#a0aec0',
-  glassBorder: 'rgba(255, 255, 255, 0.1)',
+  textMuted: '#9ca3af',
+  glassBorder: 'rgba(253, 203, 9, 0.2)',
   gridLines: 'rgba(255, 255, 255, 0.05)',
-  palette: ['#DFFF00', '#39FF14', '#00f2fe', '#4facfe', '#f093fb', '#f5576c']
+  // Diferentes tonos de amarillo/gris para gráficas multidimensionales
+  palette: ['#FDCB09', '#eab308', '#ca8a04', '#a16207', '#4b5563', '#374151']
 };
 
 // Configurar defaults globales de Chart.js para Dark Theme
 Chart.defaults.color = colors.textMuted;
 Chart.defaults.font.family = "'Inter', sans-serif";
-Chart.defaults.plugins.tooltip.backgroundColor = 'rgba(0, 0, 0, 0.8)';
-Chart.defaults.plugins.tooltip.titleColor = colors.white;
+Chart.defaults.plugins.tooltip.backgroundColor = 'rgba(0, 0, 0, 0.9)';
+Chart.defaults.plugins.tooltip.titleColor = colors.yellow;
 Chart.defaults.plugins.tooltip.bodyColor = '#e2e8f0';
 Chart.defaults.plugins.tooltip.borderColor = colors.glassBorder;
 Chart.defaults.plugins.tooltip.borderWidth = 1;
-Chart.defaults.plugins.tooltip.padding = 10;
+Chart.defaults.plugins.tooltip.padding = 12;
 Chart.defaults.plugins.tooltip.cornerRadius = 8;
 Chart.defaults.scale.grid.color = colors.gridLines;
 
@@ -188,7 +189,7 @@ function renderTable(data) {
     const email = lead.email ? lead.email.split('@')[0].slice(0,2) + "***@" + (lead.email.split('@')[1] || '') : "N/A";
     
     const tr = document.createElement('tr');
-    tr.className = "hover:bg-white/5 transition-colors";
+    tr.className = "hover:bg-brand-yellow/5 transition-colors";
     
     tr.innerHTML = `
       <td class="px-4 py-3 text-gray-400">
@@ -201,7 +202,7 @@ function renderTable(data) {
         <div class="text-gray-500">${email}</div>
       </td>
       <td class="px-4 py-3">
-        <span class="bg-white/10 text-brand-yellow px-2 py-1 rounded text-xs">${lead.branch}</span>
+        <span class="bg-brand-yellow/10 text-brand-yellow px-2 py-1 rounded text-xs border border-brand-yellow/20">${lead.branch}</span>
       </td>
       <td class="px-4 py-3 truncate max-w-[150px]" title="${lead.product}">${lead.product}</td>
       <td class="px-4 py-3 text-gray-400 flex items-center gap-2">
@@ -278,7 +279,8 @@ function renderProductsChart(byProduct) {
       datasets: [{
         data: sorted.map(i => i[1]),
         backgroundColor: colors.palette,
-        borderWidth: 0,
+        borderWidth: 1,
+        borderColor: colors.darkGray,
         hoverOffset: 4
       }]
     },
@@ -303,8 +305,9 @@ function renderChannelsChart(byChannel) {
       labels: Object.keys(byChannel),
       datasets: [{
         data: Object.values(byChannel),
-        backgroundColor: [colors.green, '#1E90FF', '#FFD700', '#f5576c'],
-        borderWidth: 0,
+        backgroundColor: ['#eab308', '#4b5563', '#111111', '#ca8a04'],
+        borderWidth: 1,
+        borderColor: colors.yellow,
         hoverOffset: 4
       }]
     },
@@ -340,8 +343,8 @@ function renderTimelineChart(timelineMap) {
   }
 
   const gradient = ctx.createLinearGradient(0, 0, 0, 300);
-  gradient.addColorStop(0, 'rgba(57, 255, 20, 0.4)'); // verde neon con opacidad
-  gradient.addColorStop(1, 'rgba(57, 255, 20, 0.0)');
+  gradient.addColorStop(0, 'rgba(253, 203, 9, 0.4)'); // amarillo con opacidad
+  gradient.addColorStop(1, 'rgba(253, 203, 9, 0.0)');
 
   charts['timelineChart'] = new Chart(ctx, {
     type: 'line',
@@ -350,13 +353,13 @@ function renderTimelineChart(timelineMap) {
       datasets: [{
         label: 'Leads por Día',
         data: data,
-        borderColor: colors.green,
+        borderColor: colors.yellow,
         backgroundColor: gradient,
         borderWidth: 2,
         tension: 0.4,
         fill: true,
-        pointBackgroundColor: colors.darkBg,
-        pointBorderColor: colors.green,
+        pointBackgroundColor: colors.black,
+        pointBorderColor: colors.yellow,
         pointBorderWidth: 2,
         pointRadius: 3,
         pointHoverRadius: 6
@@ -393,7 +396,7 @@ function renderHourlyChart(hourlyMap) {
   document.getElementById('peak-hour').textContent = `${peakH}:00 - ${peakH+1}:00`;
   
   // Resaltar la hora pico
-  const bgColors = data.map((val, i) => i === peakH ? colors.yellow : 'rgba(255, 255, 255, 0.2)');
+  const bgColors = data.map((val, i) => i === peakH ? colors.yellow : 'rgba(253, 203, 9, 0.15)');
 
   charts['hourlyChart'] = new Chart(ctx, {
     type: 'bar',
@@ -444,7 +447,7 @@ function renderProfileChart(data) {
       labels: sorted.map(i => i[0].length > 15 ? i[0].substring(0,15)+'...' : i[0]),
       datasets: [{
         data: sorted.map(i => i[1]),
-        backgroundColor: colors.green,
+        backgroundColor: colors.yellow,
         borderRadius: 4
       }]
     },
@@ -513,7 +516,7 @@ function renderHeatmap(data) {
       if (val === 0) {
         cell.style.backgroundColor = `rgba(255, 255, 255, 0.05)`;
       } else {
-        cell.style.backgroundColor = `rgba(57, 255, 20, ${opacity})`;
+        cell.style.backgroundColor = `rgba(253, 203, 9, ${opacity})`;
         cell.title = `${days[d]} a las ${h}h: ${val} leads`;
       }
       
@@ -596,11 +599,9 @@ function generateMockData() {
   const now = new Date();
   
   for(let i=0; i<totalLeads; i++) {
-    // Distribuir fechas en los últimos 14 días
     const daysAgo = Math.floor(Math.random() * 14);
     const randomDate = new Date(now.getTime() - (daysAgo * 24 * 60 * 60 * 1000));
     
-    // Simular horas pico (favorecer 10-14 y 16-20)
     let hour = Math.floor(Math.random() * 24);
     if (Math.random() > 0.5) hour = 10 + Math.floor(Math.random() * 5); // 10-14
     else if (Math.random() > 0.5) hour = 16 + Math.floor(Math.random() * 5); // 16-20
@@ -621,7 +622,6 @@ function generateMockData() {
     });
   }
   
-  // Añadir un par de registros con fecha de HOY para el KPI "Leads Hoy"
   for(let j=0; j<5; j++) {
      const todayDate = new Date();
      todayDate.setHours(10 + j);
