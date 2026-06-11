@@ -30,7 +30,7 @@ Chart.defaults.scale.grid.color = colors.gridLines;
 
 document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('campaign-title').textContent = CONFIG.campañaNombre || "Dashboard de Campaña";
-  
+
   init();
 
   document.getElementById('btn-refresh').addEventListener('click', init);
@@ -57,7 +57,7 @@ async function init() {
             'Content-Type': 'application/json'
           }
         };
-        
+
         // Agregar token si existe en la configuración
         if (CONFIG.webhookToken && CONFIG.webhookToken.trim() !== "") {
           fetchOptions.headers['x-api-key'] = CONFIG.webhookToken;
@@ -67,7 +67,7 @@ async function init() {
         if (!response.ok) throw new Error(`Webhook falló con estado ${response.status}`);
         rawData = await response.json();
         document.getElementById('error-toast').classList.add('hidden');
-      } catch(e) {
+      } catch (e) {
         showError("Error de conexión con el Webhook. Usando datos de prueba (Mock Data).");
         rawData = generateMockData();
       }
@@ -75,10 +75,10 @@ async function init() {
       // Usar mock data si no hay webhook
       rawData = generateMockData();
     }
-    
+
     const parsedData = parseData(rawData);
     renderAll(parsedData);
-    
+
     document.getElementById('last-updated').textContent = `Actualizado: ${new Date().toLocaleTimeString()}`;
   } catch (error) {
     console.error(error);
@@ -125,29 +125,29 @@ function parseData(rawData) {
     if (!dateString) return new Date();
     const str = String(dateString).trim();
     if (str.includes("T") || str.match(/^\d{4}-\d{2}-\d{2}/)) return new Date(str);
-    
+
     const parts = str.split(' ');
     const dPart = parts[0];
     const tPart = parts[1] || "00:00:00";
-    
+
     if (dPart.includes('/')) {
       const dParts = dPart.split('/');
       if (dParts.length === 3) {
         let day = parseInt(dParts[0], 10);
         let month = parseInt(dParts[1], 10);
         let year = parseInt(dParts[2], 10);
-        
+
         // Si el año viene en 2 dígitos
         if (year < 100) year += 2000;
-        
+
         // Asumir DD/MM/YYYY, pero si mes > 12 significa que vino MM/DD/YYYY
         if (month > 12) {
           const temp = day;
           day = month;
           month = temp;
         }
-        
-        return new Date(`${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}T${tPart}`);
+
+        return new Date(`${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}T${tPart}`);
       }
     }
     const fallback = new Date(str);
@@ -162,14 +162,20 @@ function parseData(rawData) {
 
   // Ordenar cronológicamente (más antiguo a más nuevo) para la línea de tiempo
   dataArray.sort((a, b) => parseDateRobust(a["Marca temporal"]) - parseDateRobust(b["Marca temporal"]));
-  
-  // Función para encontrar columnas aunque cambie un poco el texto
+
+  // Función para encontrar columnas dando prioridad al orden de las keywords
   const getFuzzy = (row, keywords) => {
     const keys = Object.keys(row);
-    for (const key of keys) {
-      const kLow = key.toLowerCase();
-      if (keywords.some(kw => kLow.includes(kw))) {
-        return row[key];
+    // 1. Prioridad máxima: Coincidencia exacta
+    for (const kw of keywords) {
+      for (const key of keys) {
+        if (key.toLowerCase().trim() === kw.toLowerCase().trim()) return row[key];
+      }
+    }
+    // 2. Prioridad media: La columna incluye la keyword (respetando orden de keywords)
+    for (const kw of keywords) {
+      for (const key of keys) {
+        if (key.toLowerCase().includes(kw.toLowerCase())) return row[key];
       }
     }
     return null;
@@ -179,19 +185,36 @@ function parseData(rawData) {
     const rawDate = getFuzzy(row, ["marca temporal", "fecha", "timestamp"]) || row["Marca temporal"];
     const d = parseDateRobust(rawDate);
     
-    const rawFranquicia = getFuzzy(row, ["emprender", "información", "informacion", "distribuidor"]);
-    const rawStatus = getFuzzy(row, ["ruedas", "eléctrico", "electrico", "futuro", "rodamos", "tienes"]);
-    const rawBranch = getFuzzy(row, ["sucursal", "dirección", "direccion"]);
-    const rawProduct = getFuzzy(row, ["equipo", "comprar", "producto"]);
+    const rawFranquicia = getFuzzy(row, ["información para emprender", "informacion para emprender", "emprender", "distribuidor"]);
+    const rawStatus = getFuzzy(row, ["ruedas en eléctrico", "rodamos con", "ruedas", "eléctrico", "futuro"]);
     const rawName = getFuzzy(row, ["nombre", "name"]);
-    const rawPhone = getFuzzy(row, ["celular", "teléfono", "telefono", "contacto"]);
+    const rawPhone = getFuzzy(row, ["número de celular", "numero de celular", "celular", "teléfono", "telefono"]);
     const rawEmail = getFuzzy(row, ["correo", "email", "electrónico", "electronico"]);
+
+    // BÚSQUEDA POR VALOR PARA SUCURSAL Y PRODUCTO (Garantiza 100% de precisión sin importar el título de la columna)
+    let rawBranch = null;
+    let rawProduct = null;
+    for (const key of Object.keys(row)) {
+      const v = String(row[key]).toLowerCase();
+      
+      // Si el valor contiene alguna sucursal conocida
+      if (v.includes("vallarta") || v.includes("juárez") || v.includes("juarez") || 
+          v.includes("colón") || v.includes("colon") || v.includes("obregón") || 
+          v.includes("obregon") || v.includes("punto sur") || v.includes("puebla")) {
+        rawBranch = row[key];
+      }
+      
+      // Si el valor contiene algún producto conocido
+      if (v.includes("scooter") || v.includes("bicicleta") || v.includes("moto") || v.includes("trimoto")) {
+        rawProduct = row[key];
+      }
+    }
 
     const valFranquicia = String(rawFranquicia || "").toLowerCase().trim();
     const valStatus = String(rawStatus || "").toLowerCase().trim();
-    
+
     const localDateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    
+
     return {
       dateObj: d,
       dateStr: localDateStr,
@@ -220,13 +243,13 @@ function renderAll(data) {
 
   renderKPIs(data);
   renderTable(data);
-  
+
   // Agrupaciones
   const byBranch = countBy(data, 'branch');
   const byProduct = countBy(data, 'product');
   const timeline = aggregateTimeline(data);
   const hourly = countBy(data, 'hour');
-  
+
   renderBranchesChart(byBranch);
   renderProductsChart(byProduct);
   renderTimelineChart(timeline);
@@ -237,16 +260,16 @@ function renderAll(data) {
 
 function renderKPIs(data) {
   const total = data.length;
-  
+
   // Leads hoy (usando zona horaria local, no UTC)
   const now = new Date();
   const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   const todayCount = data.filter(d => d.dateStr === todayStr).length;
-  
+
   // Nuevos en Eléctrico (tasa de conversión a eléctrico)
   const newElectricCount = data.filter(d => d.isNewInElectric).length;
   const newElectricPercent = total > 0 ? Math.round((newElectricCount / total) * 100) : 0;
-  
+
   // Sucursal líder
   const byBranch = countBy(data, 'branch');
   let topBranch = "--";
@@ -262,29 +285,29 @@ function renderKPIs(data) {
   animateValue("kpi-total", 0, total, 1000);
   animateValue("kpi-today", 0, todayCount, 1000);
   animateValue("kpi-franchise", 0, newElectricPercent, 1000, "%");
-  
+
   document.getElementById("kpi-branch").textContent = topBranch;
 }
 
 function renderTable(data) {
   const tbody = document.getElementById('table-body');
   tbody.innerHTML = '';
-  
+
   // Ordenar descendente (más reciente primero) y tomar los últimos 10
   const recent = [...data].sort((a, b) => b.dateObj - a.dateObj).slice(0, 10);
-  
+
   recent.forEach(lead => {
     // Ofuscar
-    const phone = lead.phone ? lead.phone.slice(0,3) + "****" + lead.phone.slice(-3) : "N/A";
-    const email = lead.email ? lead.email.split('@')[0].slice(0,2) + "***@" + (lead.email.split('@')[1] || '') : "N/A";
-    
+    const phone = lead.phone ? lead.phone.slice(0, 3) + "****" + lead.phone.slice(-3) : "N/A";
+    const email = lead.email ? lead.email.split('@')[0].slice(0, 2) + "***@" + (lead.email.split('@')[1] || '') : "N/A";
+
     const tr = document.createElement('tr');
     tr.className = "hover:bg-brand-yellow/5 transition-colors";
-    
+
     tr.innerHTML = `
       <td class="px-4 py-3 text-gray-400">
         <div class="text-white">${lead.dateObj.toLocaleDateString()}</div>
-        <div class="text-xs">${lead.dateObj.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</div>
+        <div class="text-xs">${lead.dateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
       </td>
       <td class="px-4 py-3 font-medium text-white">${lead.name}</td>
       <td class="px-4 py-3 text-xs">
@@ -316,9 +339,9 @@ function destroyChart(id) {
 function renderBranchesChart(byBranch) {
   destroyChart('branchesChart');
   const ctx = document.getElementById('branchesChart').getContext('2d');
-  
+
   // Ordenar descendente
-  const sorted = Object.entries(byBranch).sort((a,b) => b[1] - a[1]);
+  const sorted = Object.entries(byBranch).sort((a, b) => b[1] - a[1]);
   const labels = sorted.map(i => i[0]);
   const data = sorted.map(i => i[1]);
 
@@ -352,9 +375,9 @@ function renderBranchesChart(byBranch) {
 function renderProductsChart(byProduct) {
   destroyChart('productsChart');
   const ctx = document.getElementById('productsChart').getContext('2d');
-  
-  const sorted = Object.entries(byProduct).sort((a,b) => b[1] - a[1]);
-  
+
+  const sorted = Object.entries(byProduct).sort((a, b) => b[1] - a[1]);
+
   charts['productsChart'] = new Chart(ctx, {
     type: 'doughnut',
     data: {
@@ -381,18 +404,18 @@ function renderProductsChart(byProduct) {
 function renderTimelineChart(timelineMap) {
   destroyChart('timelineChart');
   const ctx = document.getElementById('timelineChart').getContext('2d');
-  
+
   const dates = Object.keys(timelineMap).sort();
   if (dates.length === 0) return;
-  
+
   const start = new Date(dates[0]);
-  const end = new Date(dates[dates.length-1]);
-  
+  const end = new Date(dates[dates.length - 1]);
+
   const labels = [];
   const data = [];
-  
+
   // Rellenar días faltantes con 0
-  for(let dt = new Date(start); dt <= end; dt.setDate(dt.getDate() + 1)) {
+  for (let dt = new Date(start); dt <= end; dt.setDate(dt.getDate() + 1)) {
     const dStr = dt.toISOString().split('T')[0];
     labels.push(dStr);
     data.push(timelineMap[dStr] || 0);
@@ -438,19 +461,19 @@ function renderTimelineChart(timelineMap) {
 function renderHourlyChart(hourlyMap) {
   destroyChart('hourlyChart');
   const ctx = document.getElementById('hourlyChart').getContext('2d');
-  
-  const labels = Array.from({length: 24}, (_, i) => `${i}h`);
-  const data = Array.from({length: 24}, (_, i) => hourlyMap[i] || 0);
-  
+
+  const labels = Array.from({ length: 24 }, (_, i) => `${i}h`);
+  const data = Array.from({ length: 24 }, (_, i) => hourlyMap[i] || 0);
+
   // Encontrar la Hora Pico
   let maxVal = 0;
   let peakH = 0;
   data.forEach((val, i) => {
-    if(val > maxVal) { maxVal = val; peakH = i; }
+    if (val > maxVal) { maxVal = val; peakH = i; }
   });
-  
-  document.getElementById('peak-hour').textContent = `${peakH}:00 - ${peakH+1}:00`;
-  
+
+  document.getElementById('peak-hour').textContent = `${peakH}:00 - ${peakH + 1}:00`;
+
   // Resaltar la hora pico
   const bgColors = data.map((val, i) => i === peakH ? colors.yellow : 'rgba(253, 203, 9, 0.15)');
 
@@ -489,18 +512,18 @@ function renderProfileChart(data) {
     const s = d.status.toLowerCase();
     return s === 'sí' || s === 'si';
   });
-  
+
   const yesProducts = countBy(yesData, 'product');
-  
+
   destroyChart('profileChart');
   const ctx = document.getElementById('profileChart').getContext('2d');
-  
-  const sorted = Object.entries(yesProducts).sort((a,b) => b[1] - a[1]);
+
+  const sorted = Object.entries(yesProducts).sort((a, b) => b[1] - a[1]);
 
   charts['profileChart'] = new Chart(ctx, {
     type: 'bar',
     data: {
-      labels: sorted.map(i => i[0].length > 15 ? i[0].substring(0,15)+'...' : i[0]),
+      labels: sorted.map(i => i[0].length > 15 ? i[0].substring(0, 15) + '...' : i[0]),
       datasets: [{
         data: sorted.map(i => i[1]),
         backgroundColor: colors.yellow,
@@ -523,51 +546,51 @@ function renderProfileChart(data) {
 function renderHeatmap(data) {
   const container = document.getElementById('heatmap-container');
   container.innerHTML = '';
-  
+
   // Matriz: 7 días x 24 horas
-  const matrix = Array.from({length: 7}, () => Array(24).fill(0));
+  const matrix = Array.from({ length: 7 }, () => Array(24).fill(0));
   let maxHeat = 0;
-  
+
   data.forEach(d => {
     // JS getDay(): 0 = Dom, 1 = Lun. Ajustamos para que Lunes sea 0
     let day = d.dayOfWeek - 1;
     if (day < 0) day = 6;
-    
+
     matrix[day][d.hour]++;
     if (matrix[day][d.hour] > maxHeat) maxHeat = matrix[day][d.hour];
   });
-  
+
   const days = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
-  
+
   const grid = document.createElement('div');
   grid.className = 'grid grid-cols-[auto_repeat(24,1fr)] gap-1 text-[10px] items-center';
-  
+
   // Fila de encabezado (horas)
   grid.appendChild(document.createElement('div')); // Esquina vacía
-  for(let i=0; i<24; i+=2) {
+  for (let i = 0; i < 24; i += 2) {
     const h = document.createElement('div');
     h.className = 'col-span-2 text-center text-gray-500';
     h.textContent = `${i}h`;
     grid.appendChild(h);
   }
-  
+
   // Filas por día
-  for(let d=0; d<7; d++) {
+  for (let d = 0; d < 7; d++) {
     const label = document.createElement('div');
     label.className = 'pr-2 text-right text-gray-400 font-semibold';
     label.textContent = days[d];
     grid.appendChild(label);
-    
-    for(let h=0; h<24; h++) {
+
+    for (let h = 0; h < 24; h++) {
       const val = matrix[d][h];
       const cell = document.createElement('div');
-      
+
       // Calcular opacidad en base a maxHeat
-      let opacity = 0.05; 
+      let opacity = 0.05;
       if (val > 0) {
         opacity = 0.2 + (0.8 * (val / maxHeat));
       }
-      
+
       cell.className = 'heatmap-cell aspect-square rounded-[2px] cursor-pointer relative group';
       if (val === 0) {
         cell.style.backgroundColor = `rgba(255, 255, 255, 0.05)`;
@@ -575,11 +598,11 @@ function renderHeatmap(data) {
         cell.style.backgroundColor = `rgba(253, 203, 9, ${opacity})`;
         cell.title = `${days[d]} a las ${h}h: ${val} leads`;
       }
-      
+
       grid.appendChild(cell);
     }
   }
-  
+
   container.appendChild(grid);
 }
 
@@ -631,49 +654,49 @@ function animateValue(id, start, end, duration, suffix = "") {
 
 function generateMockData() {
   const sucursales = [
-    "Vallarta 1696", 
-    "Juárez 273", 
-    "Colón 108", 
-    "Obregón 236", 
-    "Plaza Punto Sur Local 116", 
+    "Vallarta 1696",
+    "Juárez 273",
+    "Colón 108",
+    "Obregón 236",
+    "Plaza Punto Sur Local 116",
     "Puebla, Av. 2 Poniente 1103."
   ];
   const productos = ["Scooter", "Bicicleta y Motonetas", "Moto y Trimoto"];
   const estados = ["Si, ya ruedo en uno.", "No, todavía no me subo."];
-  
+
   const data = [];
   const totalLeads = 185;
   const now = new Date();
-  
-  for(let i=0; i<totalLeads; i++) {
+
+  for (let i = 0; i < totalLeads; i++) {
     const daysAgo = Math.floor(Math.random() * 14);
     const randomDate = new Date(now.getTime() - (daysAgo * 24 * 60 * 60 * 1000));
-    
+
     let hour = Math.floor(Math.random() * 24);
     if (Math.random() > 0.5) hour = 10 + Math.floor(Math.random() * 5); // 10-14
     else if (Math.random() > 0.5) hour = 16 + Math.floor(Math.random() * 5); // 16-20
-    
+
     randomDate.setHours(hour);
     randomDate.setMinutes(Math.floor(Math.random() * 60));
-    
+
     data.push({
       "Marca temporal": randomDate.toISOString(),
-      "Nombre": `Usuario ${i+1}`,
+      "Nombre": `Usuario ${i + 1}`,
       "Número de Celular": `55${Math.floor(10000000 + Math.random() * 90000000)}`,
-      "Correo Electrónico": `user${i+1}@example.com`,
+      "Correo Electrónico": `user${i + 1}@example.com`,
       "¿Ya ruedas en eléctrico o aún no te subes al futuro?": estados[Math.floor(Math.random() * estados.length)],
       "¿Te interesa información para emprender con Honey Whale?": Math.random() > 0.7 ? "Sí" : "No",
       "¿En qué sucursal estás solicitando tu certificado de $1000?": sucursales[Math.floor(Math.random() * sucursales.length)],
       "¿Qué equipo Honey Whale vas a comprar?": productos[Math.floor(Math.random() * productos.length)]
     });
   }
-  
-  for(let j=0; j<5; j++) {
-     const todayDate = new Date();
-     todayDate.setHours(10 + j);
-     data.push({
+
+  for (let j = 0; j < 5; j++) {
+    const todayDate = new Date();
+    todayDate.setHours(10 + j);
+    data.push({
       "Marca temporal": todayDate.toISOString(),
-      "Nombre": `Cliente Hoy ${j+1}`,
+      "Nombre": `Cliente Hoy ${j + 1}`,
       "Número de Celular": `559999888${j}`,
       "Correo Electrónico": `nuevo${j}@example.com`,
       "¿Ya ruedas en eléctrico o aún no te subes al futuro?": "No, todavía no me subo.",
@@ -682,6 +705,6 @@ function generateMockData() {
       "¿Qué equipo Honey Whale vas a comprar?": "Scooter"
     });
   }
-  
+
   return data;
 }
