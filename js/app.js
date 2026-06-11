@@ -34,11 +34,14 @@ document.addEventListener('DOMContentLoaded', () => {
   init();
 
   document.getElementById('btn-refresh').addEventListener('click', init);
-  document.getElementById('btn-share').addEventListener('click', generateShareText);
 
   // Auto refresh
   if (CONFIG.refreshInterval > 0) {
-    setInterval(init, CONFIG.refreshInterval * 1000);
+    console.log(`Reloj automático activado: actualizando cada ${CONFIG.refreshInterval} segundos.`);
+    setInterval(() => {
+      console.log("⏰ Ejecutando actualización automática...", new Date().toLocaleTimeString());
+      init();
+    }, CONFIG.refreshInterval * 1000);
   }
 });
 
@@ -601,21 +604,6 @@ function animateValue(id, start, end, duration, suffix = "") {
     }
   };
   window.requestAnimationFrame(step);
-}
-
-function generateShareText() {
-  const kpiTotal = document.getElementById('kpi-total').textContent;
-  const kpiToday = document.getElementById('kpi-today').textContent;
-  const kpiBranch = document.getElementById('kpi-branch').textContent;
-  
-  const text = `📊 *Resumen de Campaña Honey Whale*\n\n` +
-               `*Total Leads:* ${kpiTotal}\n` +
-               `*Nuevos Hoy:* ${kpiToday}\n` +
-               `*Sucursal Líder:* ${kpiBranch}\n\n` +
-               `⚡ _Generado desde el Dashboard_`;
-               
-  const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
-  window.open(url, '_blank');
 }
 
 // ------------------------------------------------------------------
