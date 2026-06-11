@@ -37,9 +37,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Auto refresh
   if (CONFIG.refreshInterval > 0) {
-    console.log(`Reloj automático activado: actualizando cada ${CONFIG.refreshInterval} segundos.`);
     setInterval(() => {
-      console.log("⏰ Ejecutando actualización automática...", new Date().toLocaleTimeString());
       init();
     }, CONFIG.refreshInterval * 1000);
   }
@@ -110,8 +108,6 @@ function showError(msg) {
 // ------------------------------------------------------------------
 
 function parseData(rawData) {
-  console.log("Datos crudos recibidos:", rawData); // Para debug
-
   let dataArray = rawData;
   // Si n8n devuelve un objeto con un arreglo adentro en vez del arreglo directo
   if (!Array.isArray(dataArray)) {
