@@ -258,8 +258,13 @@ function parseData(rawData) {
 // RENDERIZADO
 // ------------------------------------------------------------------
 
+let globalFranchiseLeads = [];
+
 function renderAll(data) {
   if (!data || data.length === 0) return;
+
+  // Guardar los prospectos VIP globalmente para el Modal
+  globalFranchiseLeads = data.filter(d => d.franchise).sort((a, b) => b.dateObj - a.dateObj);
 
   renderKPIs(data);
 
@@ -743,3 +748,61 @@ function generateMockData() {
 
   return data;
 }
+
+// ------------------------------------------------------------------
+// MODAL DE PROSPECTOS VIP
+// ------------------------------------------------------------------
+
+function openLeadsModal() {
+  const modal = document.getElementById('leads-modal');
+  const tbody = document.getElementById('modal-table-body');
+  if (!modal || !tbody) return;
+
+  tbody.innerHTML = '';
+
+  if (globalFranchiseLeads.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="4" class="px-5 py-8 text-center text-gray-500">Aún no hay prospectos registrados.</td></tr>`;
+  } else {
+    globalFranchiseLeads.forEach(lead => {
+      // Formatear teléfono si es posible, o mostrarlo directo
+      const phoneDisplay = lead.phone || 'Sin número';
+      const emailDisplay = lead.email ? `<div class="text-gray-500 text-xs mt-0.5">${lead.email}</div>` : '';
+      
+      const tr = document.createElement('tr');
+      tr.className = "hover:bg-brand-yellow/5 transition-colors";
+      tr.innerHTML = `
+        <td class="px-5 py-4 text-gray-400">
+          <div class="text-white">${lead.dateObj.toLocaleDateString()}</div>
+          <div class="text-xs">${lead.dateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
+        </td>
+        <td class="px-5 py-4 font-medium text-white">${lead.name}</td>
+        <td class="px-5 py-4">
+          <div class="text-white">${phoneDisplay}</div>
+          ${emailDisplay}
+        </td>
+        <td class="px-5 py-4">
+          <span class="bg-brand-yellow/10 text-brand-yellow px-2 py-1 rounded text-xs border border-brand-yellow/20">${lead.branch}</span>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  // Mostrar
+  modal.classList.remove('hidden');
+  // Pequeño delay para la animación de opacidad
+  setTimeout(() => modal.classList.remove('opacity-0'), 10);
+}
+
+function closeLeadsModal() {
+  const modal = document.getElementById('leads-modal');
+  if (!modal) return;
+  
+  modal.classList.add('opacity-0');
+  setTimeout(() => modal.classList.add('hidden'), 300);
+}
+
+// Cerrar con tecla ESC
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeLeadsModal();
+});
