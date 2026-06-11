@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard Honey Whale</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Tailwind Config -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              yellow: '#DFFF00',
+              green: '#39FF14',
+              dark: '#0D0D0D',
+              panel: '#1A1A1A'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Custom Styles -->
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="antialiased min-h-screen pb-12 flex flex-col">
+  
+  <!-- Navbar -->
+  <nav class="glass-panel mx-4 mt-4 px-6 py-4 flex justify-between items-center sticky top-4 z-50">
+    <div class="flex items-center gap-3">
+      <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-brand-yellow to-brand-green flex items-center justify-center font-bold text-black">
+        HW
+      </div>
+      <div>
+        <h1 class="text-xl font-bold tracking-tight text-white" id="campaign-title">Dashboard de Campaña</h1>
+        <p class="text-xs text-gray-400" id="last-updated">Actualizando...</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-4">
+      <div id="loader" class="loader-spinner hidden"></div>
+      <button id="btn-refresh" class="bg-white/10 hover:bg-white/20 text-white px-4 py-2 rounded-lg text-sm font-semibold transition-all border border-white/10 flex items-center gap-2">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 21v-5h5"/></svg>
+        <span class="hidden sm:inline">Actualizar</span>
+      </button>
+      <button id="btn-share" class="bg-gradient-to-r from-brand-yellow to-brand-green text-black px-4 py-2 rounded-lg text-sm font-bold shadow-[0_0_15px_rgba(223,255,0,0.3)] hover:shadow-[0_0_25px_rgba(223,255,0,0.5)] transition-all flex items-center gap-2">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+        <span class="hidden sm:inline">Compartir</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Error Toast -->
+  <div id="error-toast" class="hidden mx-4 mt-4 glass-panel border-red-500/50 bg-red-900/20 text-red-200 px-4 py-3 rounded flex justify-between items-center">
+    <span id="error-message">Error cargando datos. Se está usando el Mock Data.</span>
+    <button onclick="document.getElementById('error-toast').classList.add('hidden')">×</button>
+  </div>
+
+  <main class="mx-4 mt-6 flex-1 flex flex-col gap-6">
+    <!-- Block 1: KPIs -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div class="glass-panel p-5 relative overflow-hidden">
+        <div class="absolute top-0 right-0 w-16 h-16 bg-brand-yellow/10 rounded-bl-full"></div>
+        <p class="text-sm text-gray-400 mb-1">Total Leads</p>
+        <h2 class="text-3xl font-bold text-white" id="kpi-total">--</h2>
+      </div>
+      <div class="glass-panel p-5 relative overflow-hidden">
+        <div class="absolute top-0 right-0 w-16 h-16 bg-brand-green/10 rounded-bl-full"></div>
+        <p class="text-sm text-gray-400 mb-1">Leads Hoy</p>
+        <h2 class="text-3xl font-bold text-white" id="kpi-today">--</h2>
+      </div>
+      <div class="glass-panel p-5 relative overflow-hidden">
+        <div class="absolute top-0 right-0 w-16 h-16 bg-brand-yellow/10 rounded-bl-full"></div>
+        <p class="text-sm text-gray-400 mb-1">Interés Franquicia</p>
+        <h2 class="text-3xl font-bold text-white" id="kpi-franchise">--%</h2>
+      </div>
+      <div class="glass-panel p-5 relative overflow-hidden">
+        <div class="absolute top-0 right-0 w-16 h-16 bg-brand-green/10 rounded-bl-full"></div>
+        <p class="text-sm text-gray-400 mb-1">Sucursal Líder</p>
+        <h2 class="text-xl font-bold text-white mt-1 leading-tight" id="kpi-branch">--</h2>
+      </div>
+    </div>
+
+    <!-- Charts Row 1 -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <!-- Block 6: Timeline -->
+      <div class="glass-panel p-5 lg:col-span-2 flex flex-col">
+        <h3 class="text-lg font-semibold text-white mb-4">Captación en el tiempo</h3>
+        <div class="flex-1 relative w-full h-full min-h-[250px]">
+          <canvas id="timelineChart"></canvas>
+        </div>
+      </div>
+      
+      <!-- Block 3: Products -->
+      <div class="glass-panel p-5 flex flex-col">
+        <h3 class="text-lg font-semibold text-white mb-4">Productos de Interés</h3>
+        <div class="flex-1 relative w-full h-full min-h-[250px] flex items-center justify-center">
+          <canvas id="productsChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Charts Row 2 -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <!-- Block 2: Branches -->
+      <div class="glass-panel p-5 lg:col-span-2 flex flex-col">
+        <h3 class="text-lg font-semibold text-white mb-4">Distribución por Sucursal</h3>
+        <div class="flex-1 relative w-full h-full min-h-[250px]">
+          <canvas id="branchesChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Block 4: Channels -->
+      <div class="glass-panel p-5 flex flex-col">
+        <h3 class="text-lg font-semibold text-white mb-4">Canal Preferido</h3>
+        <div class="flex-1 relative w-full h-full min-h-[250px] flex items-center justify-center">
+          <canvas id="channelsChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Block 7: Heatmap & Peak Hours & Block 5: Lead Profile -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <!-- Peak Hours & Heatmap -->
+      <div class="glass-panel p-5">
+        <div class="flex justify-between items-start mb-4">
+          <h3 class="text-lg font-semibold text-white">Actividad por Horario</h3>
+          <div class="text-right">
+            <p class="text-xs text-brand-yellow font-semibold uppercase tracking-wider">Hora Pico</p>
+            <p class="text-lg font-bold text-white" id="peak-hour">--</p>
+          </div>
+        </div>
+        <div class="w-full overflow-x-auto pb-2">
+          <div id="heatmap-container" class="min-w-[500px]">
+            <!-- Generado por JS -->
+          </div>
+        </div>
+        <div class="mt-4 pt-4 border-t border-white/10">
+          <canvas id="hourlyChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Lead Profile (Block 5) -->
+      <div class="glass-panel p-5 flex flex-col justify-between">
+        <h3 class="text-lg font-semibold text-white mb-4">Perfil: ¿Rueda en eléctrico?</h3>
+        <div class="grid grid-cols-3 gap-4 mb-6">
+          <div class="text-center p-3 bg-white/5 rounded-lg border border-white/5">
+            <p class="text-xl font-bold text-brand-green" id="profile-yes">--</p>
+            <p class="text-xs text-gray-400 mt-1">Sí</p>
+          </div>
+          <div class="text-center p-3 bg-white/5 rounded-lg border border-white/5">
+            <p class="text-xl font-bold text-white" id="profile-no">--</p>
+            <p class="text-xs text-gray-400 mt-1">No</p>
+          </div>
+          <div class="text-center p-3 bg-white/5 rounded-lg border border-white/5">
+            <p class="text-xl font-bold text-brand-yellow" id="profile-maybe">--</p>
+            <p class="text-xs text-gray-400 mt-1">Tal vez</p>
+          </div>
+        </div>
+        <h4 class="text-sm font-semibold text-gray-300 mb-3 text-center">Preferencia de producto (Usuarios que dijeron "Sí")</h4>
+        <div class="relative w-full h-[200px]">
+          <canvas id="profileChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Block 8: Recent Leads Table -->
+    <div class="glass-panel p-5 overflow-hidden flex flex-col">
+      <h3 class="text-lg font-semibold text-white mb-4">Últimos Leads Registrados</h3>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm whitespace-nowrap">
+          <thead class="text-xs text-gray-400 uppercase bg-black/20 border-b border-white/10">
+            <tr>
+              <th class="px-4 py-3 rounded-tl-lg">Fecha / Hora</th>
+              <th class="px-4 py-3">Nombre</th>
+              <th class="px-4 py-3">Contacto</th>
+              <th class="px-4 py-3">Sucursal</th>
+              <th class="px-4 py-3">Producto</th>
+              <th class="px-4 py-3 rounded-tr-lg">Canal</th>
+            </tr>
+          </thead>
+          <tbody id="table-body" class="divide-y divide-white/5 text-gray-300">
+            <!-- JS populated -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </main>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

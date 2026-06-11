@@ -1,0 +1,73 @@
+/* Custom styles beyond Tailwind */
+:root {
+  --neon-green: #39FF14;
+  --neon-yellow: #DFFF00;
+  --dark-bg: #0D0D0D;
+  --glass-bg: rgba(25, 25, 25, 0.6);
+  --glass-border: rgba(255, 255, 255, 0.08);
+}
+
+body {
+  background-color: var(--dark-bg);
+  color: #E0E0E0;
+  font-family: 'Inter', sans-serif;
+}
+
+/* Glassmorphism utility */
+.glass-panel {
+  background: var(--glass-bg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+  border-radius: 1rem;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--dark-bg);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.4);
+}
+
+/* Chart Canvas */
+canvas {
+  width: 100% !important;
+  max-height: 300px !important;
+}
+
+/* Loader */
+.loader-spinner {
+  border: 3px solid rgba(255,255,255,0.1);
+  border-left-color: var(--neon-yellow);
+  border-radius: 50%;
+  width: 24px;
+  height: 24px;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* Heatmap cells animation */
+.heatmap-cell {
+  border-radius: 4px;
+  transition: transform 0.2s;
+}
+.heatmap-cell:hover {
+  transform: scale(1.1);
+  border: 1px solid #fff;
+  z-index: 10;
+  position: relative;
+}

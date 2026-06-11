@@ -1,0 +1,642 @@
+// app.js
+
+// Chart instances para poder destruirlas antes de re-renderizar
+let charts = {};
+
+// Paleta de colores
+const colors = {
+  yellow: '#DFFF00',
+  green: '#39FF14',
+  gray: '#2d3748',
+  white: '#ffffff',
+  textMuted: '#a0aec0',
+  glassBorder: 'rgba(255, 255, 255, 0.1)',
+  gridLines: 'rgba(255, 255, 255, 0.05)',
+  palette: ['#DFFF00', '#39FF14', '#00f2fe', '#4facfe', '#f093fb', '#f5576c']
+};
+
+// Configurar defaults globales de Chart.js para Dark Theme
+Chart.defaults.color = colors.textMuted;
+Chart.defaults.font.family = "'Inter', sans-serif";
+Chart.defaults.plugins.tooltip.backgroundColor = 'rgba(0, 0, 0, 0.8)';
+Chart.defaults.plugins.tooltip.titleColor = colors.white;
+Chart.defaults.plugins.tooltip.bodyColor = '#e2e8f0';
+Chart.defaults.plugins.tooltip.borderColor = colors.glassBorder;
+Chart.defaults.plugins.tooltip.borderWidth = 1;
+Chart.defaults.plugins.tooltip.padding = 10;
+Chart.defaults.plugins.tooltip.cornerRadius = 8;
+Chart.defaults.scale.grid.color = colors.gridLines;
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('campaign-title').textContent = CONFIG.campañaNombre || "Dashboard de Campaña";
+  
+  init();
+
+  document.getElementById('btn-refresh').addEventListener('click', init);
+  document.getElementById('btn-share').addEventListener('click', generateShareText);
+
+  // Auto refresh
+  if (CONFIG.refreshInterval > 0) {
+    setInterval(init, CONFIG.refreshInterval * 1000);
+  }
+});
+
+async function init() {
+  setLoading(true);
+  try {
+    let rawData;
+    // Intentar webhook si está configurado
+    if (CONFIG.webhookUrl && CONFIG.webhookUrl.trim() !== "") {
+      try {
+        const response = await fetch(CONFIG.webhookUrl);
+        if (!response.ok) throw new Error("Webhook falló");
+        rawData = await response.json();
+        document.getElementById('error-toast').classList.add('hidden');
+      } catch(e) {
+        showError("Error de conexión con el Webhook. Usando datos de prueba (Mock Data).");
+        rawData = generateMockData();
+      }
+    } else {
+      // Usar mock data si no hay webhook
+      rawData = generateMockData();
+    }
+    
+    const parsedData = parseData(rawData);
+    renderAll(parsedData);
+    
+    document.getElementById('last-updated').textContent = `Actualizado: ${new Date().toLocaleTimeString()}`;
+  } catch (error) {
+    console.error(error);
+    showError("Error crítico procesando los datos.");
+  } finally {
+    setLoading(false);
+  }
+}
+
+function setLoading(isLoading) {
+  const loader = document.getElementById('loader');
+  if (isLoading) {
+    loader.classList.remove('hidden');
+  } else {
+    loader.classList.add('hidden');
+  }
+}
+
+function showError(msg) {
+  const toast = document.getElementById('error-toast');
+  document.getElementById('error-message').textContent = msg;
+  toast.classList.remove('hidden');
+}
+
+// ------------------------------------------------------------------
+// PARSEO Y AGRUPACIÓN DE DATOS
+// ------------------------------------------------------------------
+
+function parseData(rawData) {
+  // Ordenar cronológicamente (más antiguo a más nuevo) para la línea de tiempo
+  rawData.sort((a, b) => new Date(a["Marca temporal"]) - new Date(b["Marca temporal"]));
+  
+  const parsed = rawData.map(row => {
+    const d = new Date(row["Marca temporal"]);
+    const valFranquicia = String(row["¿Te interesa información para emprender con Honey Whale?"]).toLowerCase().trim();
+    
+    return {
+      dateObj: d,
+      dateStr: d.toISOString().split('T')[0],
+      hour: d.getHours(),
+      dayOfWeek: d.getDay(), // 0 = Dom, 1 = Lun...
+      name: row["Nombre"] || "Anónimo",
+      phone: row["Número de Celular"] || "",
+      email: row["Correo Electrónico"] || "",
+      status: row["¿Ya ruedas en eléctrico o aún no te subes al futuro?"] || "No respondido",
+      channel: row["¿Por qué medio prefieres recibir el Certificado de descuento de $1000?"] || "No respondido",
+      franchise: valFranquicia === 'sí' || valFranquicia === 'si' || row["¿Te interesa información para emprender con Honey Whale?"] === true,
+      branch: row["¿En qué sucursal estás solicitando tu certificado de $1000?"] || "Online",
+      product: row["¿Qué equipo Honey Whale vas a comprar?"] || "Aún no decido"
+    };
+  });
+
+  return parsed;
+}
+
+// ------------------------------------------------------------------
+// RENDERIZADO
+// ------------------------------------------------------------------
+
+function renderAll(data) {
+  if (!data || data.length === 0) return;
+
+  renderKPIs(data);
+  renderTable(data);
+  
+  // Agrupaciones
+  const byBranch = countBy(data, 'branch');
+  const byProduct = countBy(data, 'product');
+  const byChannel = countBy(data, 'channel');
+  const timeline = aggregateTimeline(data);
+  const hourly = countBy(data, 'hour');
+  
+  renderBranchesChart(byBranch);
+  renderProductsChart(byProduct);
+  renderChannelsChart(byChannel);
+  renderTimelineChart(timeline);
+  renderHourlyChart(hourly);
+  renderProfileChart(data);
+  renderHeatmap(data);
+}
+
+function renderKPIs(data) {
+  const total = data.length;
+  
+  // Leads hoy
+  const todayStr = new Date().toISOString().split('T')[0];
+  const todayCount = data.filter(d => d.dateStr === todayStr).length;
+  
+  // Interés Franquicia
+  const franchiseCount = data.filter(d => d.franchise).length;
+  const franchisePercent = total > 0 ? Math.round((franchiseCount / total) * 100) : 0;
+  
+  // Sucursal líder
+  const byBranch = countBy(data, 'branch');
+  let topBranch = "--";
+  let maxBranch = 0;
+  for (const [branch, count] of Object.entries(byBranch)) {
+    if (count > maxBranch) {
+      maxBranch = count;
+      topBranch = branch;
+    }
+  }
+
+  // Animación para contadores
+  animateValue("kpi-total", 0, total, 1000);
+  animateValue("kpi-today", 0, todayCount, 1000);
+  animateValue("kpi-franchise", 0, franchisePercent, 1000, "%");
+  
+  document.getElementById("kpi-branch").textContent = topBranch;
+}
+
+function renderTable(data) {
+  const tbody = document.getElementById('table-body');
+  tbody.innerHTML = '';
+  
+  // Ordenar descendente (más reciente primero) y tomar los últimos 10
+  const recent = [...data].sort((a, b) => b.dateObj - a.dateObj).slice(0, 10);
+  
+  recent.forEach(lead => {
+    // Ofuscar
+    const phone = lead.phone ? lead.phone.slice(0,3) + "****" + lead.phone.slice(-3) : "N/A";
+    const email = lead.email ? lead.email.split('@')[0].slice(0,2) + "***@" + (lead.email.split('@')[1] || '') : "N/A";
+    
+    const tr = document.createElement('tr');
+    tr.className = "hover:bg-white/5 transition-colors";
+    
+    tr.innerHTML = `
+      <td class="px-4 py-3 text-gray-400">
+        <div class="text-white">${lead.dateObj.toLocaleDateString()}</div>
+        <div class="text-xs">${lead.dateObj.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</div>
+      </td>
+      <td class="px-4 py-3 font-medium text-white">${lead.name}</td>
+      <td class="px-4 py-3 text-xs">
+        <div>${phone}</div>
+        <div class="text-gray-500">${email}</div>
+      </td>
+      <td class="px-4 py-3">
+        <span class="bg-white/10 text-brand-yellow px-2 py-1 rounded text-xs">${lead.branch}</span>
+      </td>
+      <td class="px-4 py-3 truncate max-w-[150px]" title="${lead.product}">${lead.product}</td>
+      <td class="px-4 py-3 text-gray-400 flex items-center gap-2">
+        ${getChannelIcon(lead.channel)} ${lead.channel}
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function getChannelIcon(channel) {
+  const c = channel.toLowerCase();
+  if (c.includes('whatsapp') || c.includes('wa')) return '💬';
+  if (c.includes('correo') || c.includes('email')) return '✉️';
+  return '📱';
+}
+
+// ------------------------------------------------------------------
+// GRÁFICAS (Chart.js)
+// ------------------------------------------------------------------
+
+function destroyChart(id) {
+  if (charts[id]) {
+    charts[id].destroy();
+  }
+}
+
+function renderBranchesChart(byBranch) {
+  destroyChart('branchesChart');
+  const ctx = document.getElementById('branchesChart').getContext('2d');
+  
+  // Ordenar descendente
+  const sorted = Object.entries(byBranch).sort((a,b) => b[1] - a[1]);
+  const labels = sorted.map(i => i[0]);
+  const data = sorted.map(i => i[1]);
+
+  charts['branchesChart'] = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: labels,
+      datasets: [{
+        label: 'Leads',
+        data: data,
+        backgroundColor: colors.yellow,
+        borderRadius: 4,
+        barPercentage: 0.6
+      }]
+    },
+    options: {
+      indexAxis: 'y', // barras horizontales
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false }
+      },
+      scales: {
+        x: { beginAtZero: true, grid: { color: colors.gridLines } },
+        y: { grid: { display: false } }
+      }
+    }
+  });
+}
+
+function renderProductsChart(byProduct) {
+  destroyChart('productsChart');
+  const ctx = document.getElementById('productsChart').getContext('2d');
+  
+  const sorted = Object.entries(byProduct).sort((a,b) => b[1] - a[1]);
+  
+  charts['productsChart'] = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: sorted.map(i => i[0]),
+      datasets: [{
+        data: sorted.map(i => i[1]),
+        backgroundColor: colors.palette,
+        borderWidth: 0,
+        hoverOffset: 4
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      cutout: '70%',
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 12, usePointStyle: true } }
+      }
+    }
+  });
+}
+
+function renderChannelsChart(byChannel) {
+  destroyChart('channelsChart');
+  const ctx = document.getElementById('channelsChart').getContext('2d');
+  
+  charts['channelsChart'] = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: Object.keys(byChannel),
+      datasets: [{
+        data: Object.values(byChannel),
+        backgroundColor: [colors.green, '#1E90FF', '#FFD700', '#f5576c'],
+        borderWidth: 0,
+        hoverOffset: 4
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      cutout: '60%',
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 12, usePointStyle: true } }
+      }
+    }
+  });
+}
+
+function renderTimelineChart(timelineMap) {
+  destroyChart('timelineChart');
+  const ctx = document.getElementById('timelineChart').getContext('2d');
+  
+  const dates = Object.keys(timelineMap).sort();
+  if (dates.length === 0) return;
+  
+  const start = new Date(dates[0]);
+  const end = new Date(dates[dates.length-1]);
+  
+  const labels = [];
+  const data = [];
+  
+  // Rellenar días faltantes con 0
+  for(let dt = new Date(start); dt <= end; dt.setDate(dt.getDate() + 1)) {
+    const dStr = dt.toISOString().split('T')[0];
+    labels.push(dStr);
+    data.push(timelineMap[dStr] || 0);
+  }
+
+  const gradient = ctx.createLinearGradient(0, 0, 0, 300);
+  gradient.addColorStop(0, 'rgba(57, 255, 20, 0.4)'); // verde neon con opacidad
+  gradient.addColorStop(1, 'rgba(57, 255, 20, 0.0)');
+
+  charts['timelineChart'] = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: labels,
+      datasets: [{
+        label: 'Leads por Día',
+        data: data,
+        borderColor: colors.green,
+        backgroundColor: gradient,
+        borderWidth: 2,
+        tension: 0.4,
+        fill: true,
+        pointBackgroundColor: colors.darkBg,
+        pointBorderColor: colors.green,
+        pointBorderWidth: 2,
+        pointRadius: 3,
+        pointHoverRadius: 6
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false }
+      },
+      scales: {
+        x: { grid: { display: false } },
+        y: { beginAtZero: true, grid: { color: colors.gridLines } }
+      }
+    }
+  });
+}
+
+function renderHourlyChart(hourlyMap) {
+  destroyChart('hourlyChart');
+  const ctx = document.getElementById('hourlyChart').getContext('2d');
+  
+  const labels = Array.from({length: 24}, (_, i) => `${i}h`);
+  const data = Array.from({length: 24}, (_, i) => hourlyMap[i] || 0);
+  
+  // Encontrar la Hora Pico
+  let maxVal = 0;
+  let peakH = 0;
+  data.forEach((val, i) => {
+    if(val > maxVal) { maxVal = val; peakH = i; }
+  });
+  
+  document.getElementById('peak-hour').textContent = `${peakH}:00 - ${peakH+1}:00`;
+  
+  // Resaltar la hora pico
+  const bgColors = data.map((val, i) => i === peakH ? colors.yellow : 'rgba(255, 255, 255, 0.2)');
+
+  charts['hourlyChart'] = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: labels,
+      datasets: [{
+        label: 'Leads',
+        data: data,
+        backgroundColor: bgColors,
+        borderRadius: 2
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { display: false } },
+        y: { beginAtZero: true, display: false }
+      }
+    }
+  });
+}
+
+function renderProfileChart(data) {
+  // Contar estados
+  const states = countBy(data, 'status');
+  document.getElementById('profile-yes').textContent = states['Sí'] || states['Si'] || 0;
+  document.getElementById('profile-no').textContent = states['No'] || 0;
+  document.getElementById('profile-maybe').textContent = states['Tal vez'] || 0;
+
+  // Filtrar SOLO los que dijeron que SÍ ruedan en eléctrico
+  const yesData = data.filter(d => {
+    const s = d.status.toLowerCase();
+    return s === 'sí' || s === 'si';
+  });
+  
+  const yesProducts = countBy(yesData, 'product');
+  
+  destroyChart('profileChart');
+  const ctx = document.getElementById('profileChart').getContext('2d');
+  
+  const sorted = Object.entries(yesProducts).sort((a,b) => b[1] - a[1]);
+
+  charts['profileChart'] = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: sorted.map(i => i[0].length > 15 ? i[0].substring(0,15)+'...' : i[0]),
+      datasets: [{
+        data: sorted.map(i => i[1]),
+        backgroundColor: colors.green,
+        borderRadius: 4
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { display: false },
+        y: { grid: { display: false } }
+      }
+    }
+  });
+}
+
+function renderHeatmap(data) {
+  const container = document.getElementById('heatmap-container');
+  container.innerHTML = '';
+  
+  // Matriz: 7 días x 24 horas
+  const matrix = Array.from({length: 7}, () => Array(24).fill(0));
+  let maxHeat = 0;
+  
+  data.forEach(d => {
+    // JS getDay(): 0 = Dom, 1 = Lun. Ajustamos para que Lunes sea 0
+    let day = d.dayOfWeek - 1;
+    if (day < 0) day = 6;
+    
+    matrix[day][d.hour]++;
+    if (matrix[day][d.hour] > maxHeat) maxHeat = matrix[day][d.hour];
+  });
+  
+  const days = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+  
+  const grid = document.createElement('div');
+  grid.className = 'grid grid-cols-[auto_repeat(24,1fr)] gap-1 text-[10px] items-center';
+  
+  // Fila de encabezado (horas)
+  grid.appendChild(document.createElement('div')); // Esquina vacía
+  for(let i=0; i<24; i+=2) {
+    const h = document.createElement('div');
+    h.className = 'col-span-2 text-center text-gray-500';
+    h.textContent = `${i}h`;
+    grid.appendChild(h);
+  }
+  
+  // Filas por día
+  for(let d=0; d<7; d++) {
+    const label = document.createElement('div');
+    label.className = 'pr-2 text-right text-gray-400 font-semibold';
+    label.textContent = days[d];
+    grid.appendChild(label);
+    
+    for(let h=0; h<24; h++) {
+      const val = matrix[d][h];
+      const cell = document.createElement('div');
+      
+      // Calcular opacidad en base a maxHeat
+      let opacity = 0.05; 
+      if (val > 0) {
+        opacity = 0.2 + (0.8 * (val / maxHeat));
+      }
+      
+      cell.className = 'heatmap-cell aspect-square rounded-[2px] cursor-pointer relative group';
+      if (val === 0) {
+        cell.style.backgroundColor = `rgba(255, 255, 255, 0.05)`;
+      } else {
+        cell.style.backgroundColor = `rgba(57, 255, 20, ${opacity})`;
+        cell.title = `${days[d]} a las ${h}h: ${val} leads`;
+      }
+      
+      grid.appendChild(cell);
+    }
+  }
+  
+  container.appendChild(grid);
+}
+
+// ------------------------------------------------------------------
+// UTILIDADES
+// ------------------------------------------------------------------
+
+function countBy(data, key) {
+  return data.reduce((acc, row) => {
+    const val = row[key];
+    acc[val] = (acc[val] || 0) + 1;
+    return acc;
+  }, {});
+}
+
+function aggregateTimeline(data) {
+  return data.reduce((acc, row) => {
+    acc[row.dateStr] = (acc[row.dateStr] || 0) + 1;
+    return acc;
+  }, {});
+}
+
+function animateValue(id, start, end, duration, suffix = "") {
+  if (start === end) {
+    document.getElementById(id).innerHTML = end + suffix;
+    return;
+  }
+  const obj = document.getElementById(id);
+  let startTimestamp = null;
+  const step = (timestamp) => {
+    if (!startTimestamp) startTimestamp = timestamp;
+    const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+    // Ease out quad
+    const easeProgress = progress * (2 - progress);
+    const current = Math.floor(easeProgress * (end - start) + start);
+    obj.innerHTML = current + suffix;
+    if (progress < 1) {
+      window.requestAnimationFrame(step);
+    } else {
+      obj.innerHTML = end + suffix;
+    }
+  };
+  window.requestAnimationFrame(step);
+}
+
+function generateShareText() {
+  const kpiTotal = document.getElementById('kpi-total').textContent;
+  const kpiToday = document.getElementById('kpi-today').textContent;
+  const kpiBranch = document.getElementById('kpi-branch').textContent;
+  
+  const text = `📊 *Resumen de Campaña Honey Whale*\n\n` +
+               `*Total Leads:* ${kpiTotal}\n` +
+               `*Nuevos Hoy:* ${kpiToday}\n` +
+               `*Sucursal Líder:* ${kpiBranch}\n\n` +
+               `⚡ _Generado desde el Dashboard_`;
+               
+  const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
+  window.open(url, '_blank');
+}
+
+// ------------------------------------------------------------------
+// GENERADOR DE DATOS DE PRUEBA (MOCK DATA)
+// ------------------------------------------------------------------
+
+function generateMockData() {
+  const sucursales = ["CDMX Centro", "Guadalajara", "Monterrey", "Querétaro", "Puebla"];
+  const productos = ["Scooter X1", "Bicicleta E-Volt", "Scooter Pro Max", "Moto City 2000"];
+  const canales = ["WhatsApp", "Email", "Llamada"];
+  const estados = ["Sí", "No", "Tal vez"];
+  
+  const data = [];
+  const totalLeads = 185;
+  const now = new Date();
+  
+  for(let i=0; i<totalLeads; i++) {
+    // Distribuir fechas en los últimos 14 días
+    const daysAgo = Math.floor(Math.random() * 14);
+    const randomDate = new Date(now.getTime() - (daysAgo * 24 * 60 * 60 * 1000));
+    
+    // Simular horas pico (favorecer 10-14 y 16-20)
+    let hour = Math.floor(Math.random() * 24);
+    if (Math.random() > 0.5) hour = 10 + Math.floor(Math.random() * 5); // 10-14
+    else if (Math.random() > 0.5) hour = 16 + Math.floor(Math.random() * 5); // 16-20
+    
+    randomDate.setHours(hour);
+    randomDate.setMinutes(Math.floor(Math.random() * 60));
+    
+    data.push({
+      "Marca temporal": randomDate.toISOString(),
+      "Nombre": `Usuario ${i+1}`,
+      "Número de Celular": `55${Math.floor(10000000 + Math.random() * 90000000)}`,
+      "Correo Electrónico": `user${i+1}@example.com`,
+      "¿Ya ruedas en eléctrico o aún no te subes al futuro?": estados[Math.floor(Math.random() * estados.length)],
+      "¿Por qué medio prefieres recibir el Certificado de descuento de $1000?": canales[Math.floor(Math.random() * canales.length)],
+      "¿Te interesa información para emprender con Honey Whale?": Math.random() > 0.7 ? "Sí" : "No",
+      "¿En qué sucursal estás solicitando tu certificado de $1000?": sucursales[Math.floor(Math.random() * sucursales.length)],
+      "¿Qué equipo Honey Whale vas a comprar?": productos[Math.floor(Math.random() * productos.length)]
+    });
+  }
+  
+  // Añadir un par de registros con fecha de HOY para el KPI "Leads Hoy"
+  for(let j=0; j<5; j++) {
+     const todayDate = new Date();
+     todayDate.setHours(10 + j);
+     data.push({
+      "Marca temporal": todayDate.toISOString(),
+      "Nombre": `Lead Fresco ${j+1}`,
+      "Número de Celular": `559999888${j}`,
+      "Correo Electrónico": `nuevo${j}@example.com`,
+      "¿Ya ruedas en eléctrico o aún no te subes al futuro?": "Sí",
+      "¿Por qué medio prefieres recibir el Certificado de descuento de $1000?": "WhatsApp",
+      "¿Te interesa información para emprender con Honey Whale?": "Sí",
+      "¿En qué sucursal estás solicitando tu certificado de $1000?": "CDMX Centro",
+      "¿Qué equipo Honey Whale vas a comprar?": "Scooter X1"
+    });
+  }
+  
+  return data;
+}
