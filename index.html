@@ -63,22 +63,32 @@
 
   <main class="mx-4 mt-6 flex-1 flex flex-col gap-6">
     <!-- Block 1: KPIs -->
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+    <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
       <div class="glass-panel p-5 relative overflow-hidden group hover:border-brand-yellow/30 transition-colors">
         <p class="text-sm text-gray-400 mb-1">Total Canjeados</p>
         <h2 class="text-3xl font-bold text-white" id="kpi-total">--</h2>
       </div>
-      <div class="glass-panel p-5 relative overflow-hidden group hover:border-brand-yellow/30 transition-colors">
+      <div class="glass-panel p-5 relative overflow-hidden group hover:border-brand-yellow/30 transition-colors flex flex-col justify-between">
         <p class="text-sm text-gray-400 mb-1">Canjeados Hoy</p>
-        <h2 class="text-3xl font-bold text-white" id="kpi-today">--</h2>
+        <div class="flex items-end gap-2 mt-1">
+          <h2 class="text-3xl font-bold text-white leading-none" id="kpi-today">--</h2>
+          <span class="text-xs font-semibold px-2 py-0.5 rounded bg-white/10 text-gray-300 mb-0.5" id="kpi-trend">--</span>
+        </div>
       </div>
       <div class="glass-panel p-5 relative overflow-hidden group hover:border-brand-yellow/30 transition-colors">
         <p class="text-sm text-gray-400 mb-1">Nuevos en Eléctrico</p>
         <h2 class="text-3xl font-bold text-brand-yellow" id="kpi-franchise">--%</h2>
       </div>
       <div class="glass-panel p-5 relative overflow-hidden group hover:border-brand-yellow/30 transition-colors">
+        <p class="text-sm text-gray-400 mb-1">Potenciales Distribuidores</p>
+        <div class="flex items-end gap-2 mt-1">
+          <h2 class="text-3xl font-bold text-white leading-none" id="kpi-distributors">--</h2>
+          <span class="text-sm text-gray-400 mb-0.5" id="kpi-distributors-pct">(--%)</span>
+        </div>
+      </div>
+      <div class="glass-panel p-5 relative overflow-hidden group hover:border-brand-yellow/30 transition-colors">
         <p class="text-sm text-gray-400 mb-1">Sucursal Líder</p>
-        <h2 class="text-xl font-bold text-white mt-1 leading-tight" id="kpi-branch">--</h2>
+        <h2 class="text-xl font-bold text-white mt-1 leading-tight truncate" id="kpi-branch" title="--">--</h2>
       </div>
     </div>
 
@@ -135,23 +145,19 @@
 
       <!-- Lead Profile (Block 5) -->
       <div class="glass-panel p-5 flex flex-col justify-between">
-        <h3 class="text-lg font-semibold text-white mb-4">Perfil: ¿Rueda en eléctrico?</h3>
-        <div class="grid grid-cols-3 gap-4 mb-6">
-          <div class="text-center p-3 bg-white/5 rounded-lg border border-brand-yellow/20">
-            <p class="text-xl font-bold text-brand-yellow" id="profile-yes">--</p>
-            <p class="text-xs text-gray-400 mt-1">Sí</p>
+        <h3 class="text-lg font-semibold text-white mb-4">¿Qué compran Novatos vs Expertos?</h3>
+        <div class="grid grid-cols-2 gap-4 mb-4">
+          <div class="p-3 bg-white/5 rounded-lg border border-brand-yellow/20">
+            <p class="text-xs text-gray-400">Novatos (Primera vez)</p>
+            <p class="text-xl font-bold text-brand-yellow" id="profile-new-count">--</p>
           </div>
-          <div class="text-center p-3 bg-white/5 rounded-lg border border-white/5">
-            <p class="text-xl font-bold text-white" id="profile-no">--</p>
-            <p class="text-xs text-gray-400 mt-1">No</p>
-          </div>
-          <div class="text-center p-3 bg-white/5 rounded-lg border border-white/5">
-            <p class="text-xl font-bold text-gray-300" id="profile-maybe">--</p>
-            <p class="text-xs text-gray-500 mt-1">Tal vez</p>
+          <div class="p-3 bg-white/5 rounded-lg border border-white/5">
+            <p class="text-xs text-gray-400">Expertos (Ya ruedan)</p>
+            <p class="text-xl font-bold text-white" id="profile-exp-count">--</p>
           </div>
         </div>
-        <h4 class="text-sm font-semibold text-gray-300 mb-3 text-center">Preferencia de producto (Usuarios que dijeron "Sí")</h4>
-        <div class="relative w-full h-[200px]">
+        <h4 class="text-sm font-semibold text-gray-300 mb-2 text-center">Preferencias cruzadas</h4>
+        <div class="relative w-full flex-1 min-h-[220px]">
           <canvas id="profileChart"></canvas>
         </div>
       </div>

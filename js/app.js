@@ -185,17 +185,18 @@ function parseData(rawData) {
     const rawDate = getFuzzy(row, ["marca temporal", "fecha", "timestamp"]) || row["Marca temporal"];
     const d = parseDateRobust(rawDate);
     
-    const rawFranquicia = getFuzzy(row, ["información para emprender", "informacion para emprender", "emprender", "distribuidor"]);
     const rawStatus = getFuzzy(row, ["ruedas en eléctrico", "rodamos con", "ruedas", "eléctrico", "futuro"]);
     const rawName = getFuzzy(row, ["nombre", "name"]);
     const rawPhone = getFuzzy(row, ["número de celular", "numero de celular", "celular", "teléfono", "telefono"]);
     const rawEmail = getFuzzy(row, ["correo", "email", "electrónico", "electronico"]);
 
-    // BÚSQUEDA POR VALOR PARA SUCURSAL Y PRODUCTO (Garantiza 100% de precisión sin importar el título de la columna)
+    // BÚSQUEDA POR VALOR (Garantiza 100% de precisión sin importar el título de la columna)
     let rawBranch = null;
     let rawProduct = null;
+    let rawFranquicia = null;
+    
     for (const key of Object.keys(row)) {
-      const v = String(row[key]).toLowerCase();
+      const v = String(row[key]).toLowerCase().trim();
       
       // Si el valor contiene alguna sucursal conocida
       if (v.includes("vallarta") || v.includes("juárez") || v.includes("juarez") || 
@@ -205,8 +206,14 @@ function parseData(rawData) {
       }
       
       // Si el valor contiene algún producto conocido
-      if (v.includes("scooter") || v.includes("bicicleta") || v.includes("moto") || v.includes("trimoto")) {
+      else if (v.includes("scooter") || v.includes("bicicleta") || v.includes("moto") || v.includes("trimoto")) {
         rawProduct = row[key];
+      }
+
+      // Si el valor es exactamente "sí", "(sí)", "si", "(si)", "no" o "(no)"
+      // Dado que el resto de las preguntas tienen respuestas largas, el único "Sí/No" puro es el de Emprender
+      else if (v === "sí" || v === "si" || v === "(sí)" || v === "(si)" || v === "no" || v === "(no)") {
+        rawFranquicia = row[key];
       }
     }
 
@@ -238,7 +245,7 @@ function parseData(rawData) {
       email: rawEmail || "",
       isNewInElectric: valStatus.includes("todavía no") || valStatus.includes("todavia no") || valStatus.includes("no me subo") || valStatus === "no",
       status: rawStatus || "No respondido",
-      franchise: valFranquicia === 'sí' || valFranquicia === 'si' || rawFranquicia === true,
+      franchise: valFranquicia.includes('sí') || valFranquicia.includes('si') || valFranquicia === 'yes' || rawFranquicia === true,
       branch: cleanBranch,
       product: rawProduct || "Aún no decido"
     };
@@ -273,14 +280,50 @@ function renderAll(data) {
 function renderKPIs(data) {
   const total = data.length;
 
-  // Leads hoy (usando zona horaria local, no UTC)
+  // Fechas (Hoy y Ayer en hora local)
   const now = new Date();
   const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-  const todayCount = data.filter(d => d.dateStr === todayStr).length;
+  
+  const yesterday = new Date(now);
+  yesterday.setDate(yesterday.getDate() - 1);
+  const yesterdayStr = `${yesterday.getFullYear()}-${String(yesterday.getMonth() + 1).padStart(2, '0')}-${String(yesterday.getDate()).padStart(2, '0')}`;
 
-  // Nuevos en Eléctrico (tasa de conversión a eléctrico)
+  const todayCount = data.filter(d => d.dateStr === todayStr).length;
+  const yesterdayCount = data.filter(d => d.dateStr === yesterdayStr).length;
+
+  // Tendencia
+  let trendText = "--";
+  let trendClass = "bg-white/10 text-gray-300";
+  if (yesterdayCount > 0) {
+    const pct = Math.round(((todayCount - yesterdayCount) / yesterdayCount) * 100);
+    if (pct > 0) {
+      trendText = `+${pct}% vs ayer`;
+      trendClass = "bg-green-500/20 text-green-400";
+    } else if (pct < 0) {
+      trendText = `${pct}% vs ayer`;
+      trendClass = "bg-red-500/20 text-red-400";
+    } else {
+      trendText = `Igual que ayer`;
+      trendClass = "bg-gray-500/20 text-gray-300";
+    }
+  } else if (todayCount > 0) {
+    trendText = `+100% vs ayer`;
+    trendClass = "bg-green-500/20 text-green-400";
+  }
+
+  const trendEl = document.getElementById("kpi-trend");
+  if(trendEl) {
+    trendEl.textContent = trendText;
+    trendEl.className = `text-xs font-semibold px-2 py-0.5 rounded mb-0.5 ${trendClass}`;
+  }
+
+  // Nuevos en Eléctrico
   const newElectricCount = data.filter(d => d.isNewInElectric).length;
   const newElectricPercent = total > 0 ? Math.round((newElectricCount / total) * 100) : 0;
+
+  // Potenciales Distribuidores
+  const distCount = data.filter(d => d.franchise).length;
+  const distPercent = total > 0 ? Math.round((distCount / total) * 100) : 0;
 
   // Sucursal líder
   const byBranch = countBy(data, 'branch');
@@ -297,8 +340,14 @@ function renderKPIs(data) {
   animateValue("kpi-total", 0, total, 1000);
   animateValue("kpi-today", 0, todayCount, 1000);
   animateValue("kpi-franchise", 0, newElectricPercent, 1000, "%");
+  
+  if (document.getElementById("kpi-distributors")) {
+    animateValue("kpi-distributors", 0, distCount, 1000);
+    document.getElementById("kpi-distributors-pct").textContent = `(${distPercent}%)`;
+  }
 
   document.getElementById("kpi-branch").textContent = topBranch;
+  document.getElementById("kpi-branch").title = topBranch;
 }
 
 // ------------------------------------------------------------------
@@ -476,43 +525,54 @@ function renderHourlyChart(hourlyMap) {
 }
 
 function renderProfileChart(data) {
-  // Contar estados
-  const states = countBy(data, 'status');
-  document.getElementById('profile-yes').textContent = states['Sí'] || states['Si'] || 0;
-  document.getElementById('profile-no').textContent = states['No'] || 0;
-  document.getElementById('profile-maybe').textContent = states['Tal vez'] || 0;
-
-  // Filtrar SOLO los que dijeron que SÍ ruedan en eléctrico
-  const yesData = data.filter(d => {
-    const s = d.status.toLowerCase();
-    return s === 'sí' || s === 'si';
-  });
-
-  const yesProducts = countBy(yesData, 'product');
-
   destroyChart('profileChart');
-  const ctx = document.getElementById('profileChart').getContext('2d');
+  const ctx = document.getElementById('profileChart');
+  if(!ctx) return;
 
-  const sorted = Object.entries(yesProducts).sort((a, b) => b[1] - a[1]);
+  const novatos = data.filter(d => d.isNewInElectric);
+  const expertos = data.filter(d => !d.isNewInElectric);
 
-  charts['profileChart'] = new Chart(ctx, {
+  // Actualizar conteos
+  const elNewCount = document.getElementById('profile-new-count');
+  const elExpCount = document.getElementById('profile-exp-count');
+  if (elNewCount) elNewCount.textContent = novatos.length;
+  if (elExpCount) elExpCount.textContent = expertos.length;
+
+  // Obtener productos únicos, excluyendo 'Aún no decido' u organizarlos mejor
+  let products = [...new Set(data.map(d => d.product))].filter(Boolean);
+  
+  const novatosData = products.map(p => novatos.filter(d => d.product === p).length);
+  const expertosData = products.map(p => expertos.filter(d => d.product === p).length);
+
+  charts['profileChart'] = new Chart(ctx.getContext('2d'), {
     type: 'bar',
     data: {
-      labels: sorted.map(i => i[0].length > 15 ? i[0].substring(0, 15) + '...' : i[0]),
-      datasets: [{
-        data: sorted.map(i => i[1]),
-        backgroundColor: colors.yellow,
-        borderRadius: 4
-      }]
+      labels: products,
+      datasets: [
+        {
+          label: 'Novatos (1ra vez)',
+          data: novatosData,
+          backgroundColor: '#eab308',
+          borderRadius: 4
+        },
+        {
+          label: 'Expertos (Ya ruedan)',
+          data: expertosData,
+          backgroundColor: '#4b5563',
+          borderRadius: 4
+        }
+      ]
     },
     options: {
-      indexAxis: 'y',
       responsive: true,
       maintainAspectRatio: false,
-      plugins: { legend: { display: false } },
+      plugins: {
+        legend: { position: 'top', labels: { usePointStyle: true, color: '#9ca3af' } },
+        tooltip: { mode: 'index', intersect: false }
+      },
       scales: {
-        x: { display: false },
-        y: { grid: { display: false } }
+        x: { grid: { display: false }, ticks: { color: '#9ca3af' } },
+        y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { stepSize: 1, color: '#9ca3af' } }
       }
     }
   });
