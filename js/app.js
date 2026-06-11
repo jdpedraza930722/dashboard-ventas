@@ -63,7 +63,11 @@ async function init() {
           fetchOptions.headers['x-api-key'] = CONFIG.webhookToken;
         }
 
-        const response = await fetch(CONFIG.webhookUrl, fetchOptions);
+        // Añadir timestamp para evitar que el navegador cachee la respuesta (Cache-Busting)
+        const url = new URL(CONFIG.webhookUrl);
+        url.searchParams.append('t', new Date().getTime());
+
+        const response = await fetch(url.toString(), { ...fetchOptions, cache: 'no-store' });
         if (!response.ok) throw new Error(`Webhook falló con estado ${response.status}`);
         rawData = await response.json();
         document.getElementById('error-toast').classList.add('hidden');
@@ -120,37 +124,44 @@ function parseData(rawData) {
     else dataArray = [dataArray];
   }
 
-  // Función robusta para interpretar fechas de Google Sheets (usualmente DD/MM/YYYY HH:mm:ss)
-  const parseDateRobust = (dateString) => {
-    if (!dateString) return new Date();
-    const str = String(dateString).trim();
-    if (str.includes("T") || str.match(/^\d{4}-\d{2}-\d{2}/)) return new Date(str);
+  // Parseo de fechas ultra-robusto
+  const parseDateRobust = (val) => {
+    if (!val) return new Date();
 
-    const parts = str.split(' ');
-    const dPart = parts[0];
-    const tPart = parts[1] || "00:00:00";
+    // Si es un número (Timestamp UNIX), procesar directo
+    if (typeof val === 'number') return new Date(val);
 
-    if (dPart.includes('/')) {
-      const dParts = dPart.split('/');
-      if (dParts.length === 3) {
-        let day = parseInt(dParts[0], 10);
-        let month = parseInt(dParts[1], 10);
-        let year = parseInt(dParts[2], 10);
+    // Si es un string numérico puro (ej. "1780920000000")
+    if (typeof val === 'string' && /^\d{13}$/.test(val)) return new Date(parseInt(val, 10));
 
-        // Si el año viene en 2 dígitos
-        if (year < 100) year += 2000;
+    // Si es un string con formato DD/MM/YYYY HH:mm:ss
+    if (typeof val === 'string') {
+      const parts = val.split(' ');
+      const dPart = parts[0];
+      const tPart = parts[1] || "00:00:00";
 
-        // Asumir DD/MM/YYYY, pero si mes > 12 significa que vino MM/DD/YYYY
-        if (month > 12) {
-          const temp = day;
-          day = month;
-          month = temp;
+      if (dPart.includes('/')) {
+        const dParts = dPart.split('/');
+        if (dParts.length === 3) {
+          let day = parseInt(dParts[0], 10);
+          let month = parseInt(dParts[1], 10);
+          let year = parseInt(dParts[2], 10);
+
+          // Si el año viene en 2 dígitos
+          if (year < 100) year += 2000;
+
+          // Asumir DD/MM/YYYY, pero si mes > 12 significa que vino MM/DD/YYYY
+          if (month > 12) {
+            const temp = day;
+            day = month;
+            month = temp;
+          }
+
+          return new Date(`${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}T${tPart}`);
         }
-
-        return new Date(`${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}T${tPart}`);
       }
     }
-    const fallback = new Date(str);
+    const fallback = new Date(val);
     return isNaN(fallback.getTime()) ? new Date() : fallback;
   };
 
@@ -158,10 +169,10 @@ function parseData(rawData) {
   dataArray = dataArray.map(item => item.json ? item.json : item);
 
   // Filtrar objetos vacíos o que no tengan Marca temporal para evitar fallos en sort
-  dataArray = dataArray.filter(row => row["Marca temporal"]);
+  dataArray = dataArray.filter(row => row["Marca temporal"] || row["Fecha"]);
 
   // Ordenar cronológicamente (más antiguo a más nuevo) para la línea de tiempo
-  dataArray.sort((a, b) => parseDateRobust(a["Marca temporal"]) - parseDateRobust(b["Marca temporal"]));
+  dataArray.sort((a, b) => parseDateRobust(a["Marca temporal"] || a["Fecha"]) - parseDateRobust(b["Marca temporal"] || b["Fecha"]));
 
   // Función para encontrar columnas dando prioridad al orden de las keywords
   const getFuzzy = (row, keywords) => {
@@ -182,9 +193,10 @@ function parseData(rawData) {
   };
 
   const parsed = dataArray.map(row => {
-    const rawDate = getFuzzy(row, ["marca temporal", "fecha", "timestamp"]) || row["Marca temporal"];
+    // Obtener la fecha. Prioridad absoluta: 'fecha' (Timestamp), luego 'marca temporal'
+    const rawDate = row["Fecha"] || getFuzzy(row, ["fecha", "timestamp", "marca temporal"]) || row["Marca temporal"];
     const d = parseDateRobust(rawDate);
-    
+
     const rawStatus = getFuzzy(row, ["ruedas en eléctrico", "rodamos con", "ruedas", "eléctrico", "futuro"]);
     const rawName = getFuzzy(row, ["nombre", "name"]);
     const rawPhone = getFuzzy(row, ["número de celular", "numero de celular", "celular", "teléfono", "telefono"]);
@@ -194,17 +206,17 @@ function parseData(rawData) {
     let rawBranch = null;
     let rawProduct = null;
     let rawFranquicia = null;
-    
+
     for (const key of Object.keys(row)) {
       const v = String(row[key]).toLowerCase().trim();
-      
+
       // Si el valor contiene alguna sucursal conocida
-      if (v.includes("vallarta") || v.includes("juárez") || v.includes("juarez") || 
-          v.includes("colón") || v.includes("colon") || v.includes("obregón") || 
-          v.includes("obregon") || v.includes("punto sur") || v.includes("puebla")) {
+      if (v.includes("vallarta") || v.includes("juárez") || v.includes("juarez") ||
+        v.includes("colón") || v.includes("colon") || v.includes("obregón") ||
+        v.includes("obregon") || v.includes("punto sur") || v.includes("puebla")) {
         rawBranch = row[key];
       }
-      
+
       // Si el valor contiene algún producto conocido
       else if (v.includes("scooter") || v.includes("bicicleta") || v.includes("moto") || v.includes("trimoto")) {
         rawProduct = row[key];
@@ -288,7 +300,7 @@ function renderKPIs(data) {
   // Fechas (Hoy y Ayer en hora local)
   const now = new Date();
   const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-  
+
   const yesterday = new Date(now);
   yesterday.setDate(yesterday.getDate() - 1);
   const yesterdayStr = `${yesterday.getFullYear()}-${String(yesterday.getMonth() + 1).padStart(2, '0')}-${String(yesterday.getDate()).padStart(2, '0')}`;
@@ -317,7 +329,7 @@ function renderKPIs(data) {
   }
 
   const trendEl = document.getElementById("kpi-trend");
-  if(trendEl) {
+  if (trendEl) {
     trendEl.textContent = trendText;
     trendEl.className = `text-xs font-semibold px-2 py-0.5 rounded mb-0.5 ${trendClass}`;
   }
@@ -345,7 +357,7 @@ function renderKPIs(data) {
   animateValue("kpi-total", 0, total, 1000);
   animateValue("kpi-today", 0, todayCount, 1000);
   animateValue("kpi-franchise", 0, newElectricPercent, 1000, "%");
-  
+
   if (document.getElementById("kpi-distributors")) {
     animateValue("kpi-distributors", 0, distCount, 1000);
     document.getElementById("kpi-distributors-pct").textContent = `(${distPercent}%)`;
@@ -532,7 +544,7 @@ function renderHourlyChart(hourlyMap) {
 function renderProfileChart(data) {
   destroyChart('profileChart');
   const ctx = document.getElementById('profileChart');
-  if(!ctx) return;
+  if (!ctx) return;
 
   const novatos = data.filter(d => d.isNewInElectric);
   const expertos = data.filter(d => !d.isNewInElectric);
@@ -545,7 +557,7 @@ function renderProfileChart(data) {
 
   // Obtener productos únicos, excluyendo 'Aún no decido' u organizarlos mejor
   let products = [...new Set(data.map(d => d.product))].filter(Boolean);
-  
+
   const novatosData = products.map(p => novatos.filter(d => d.product === p).length);
   const expertosData = products.map(p => expertos.filter(d => d.product === p).length);
 
@@ -767,7 +779,7 @@ function openLeadsModal() {
       // Formatear teléfono si es posible, o mostrarlo directo
       const phoneDisplay = lead.phone || 'Sin número';
       const emailDisplay = lead.email ? `<div class="text-gray-500 text-xs mt-0.5">${lead.email}</div>` : '';
-      
+
       const tr = document.createElement('tr');
       tr.className = "hover:bg-brand-yellow/5 transition-colors";
       tr.innerHTML = `
@@ -797,7 +809,7 @@ function openLeadsModal() {
 function closeLeadsModal() {
   const modal = document.getElementById('leads-modal');
   if (!modal) return;
-  
+
   modal.classList.add('opacity-0');
   setTimeout(() => modal.classList.add('hidden'), 300);
 }
