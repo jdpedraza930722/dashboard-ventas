@@ -163,10 +163,32 @@ function parseData(rawData) {
   // Ordenar cronológicamente (más antiguo a más nuevo) para la línea de tiempo
   dataArray.sort((a, b) => parseDateRobust(a["Marca temporal"]) - parseDateRobust(b["Marca temporal"]));
   
+  // Función para encontrar columnas aunque cambie un poco el texto
+  const getFuzzy = (row, keywords) => {
+    const keys = Object.keys(row);
+    for (const key of keys) {
+      const kLow = key.toLowerCase();
+      if (keywords.some(kw => kLow.includes(kw))) {
+        return row[key];
+      }
+    }
+    return null;
+  };
+
   const parsed = dataArray.map(row => {
-    const d = parseDateRobust(row["Marca temporal"]);
-    const valFranquicia = String(row["¿Te interesa información para emprender con Honey Whale?"] || "").toLowerCase().trim();
-    const valStatus = String(row["¿Ya ruedas en eléctrico o aún no te subes al futuro?"] || "").toLowerCase().trim();
+    const rawDate = getFuzzy(row, ["marca temporal", "fecha", "timestamp"]) || row["Marca temporal"];
+    const d = parseDateRobust(rawDate);
+    
+    const rawFranquicia = getFuzzy(row, ["emprender", "información", "informacion", "distribuidor"]);
+    const rawStatus = getFuzzy(row, ["ruedas", "eléctrico", "electrico", "futuro", "rodamos", "tienes"]);
+    const rawBranch = getFuzzy(row, ["sucursal", "dirección", "direccion"]);
+    const rawProduct = getFuzzy(row, ["equipo", "comprar", "producto"]);
+    const rawName = getFuzzy(row, ["nombre", "name"]);
+    const rawPhone = getFuzzy(row, ["celular", "teléfono", "telefono", "contacto"]);
+    const rawEmail = getFuzzy(row, ["correo", "email", "electrónico", "electronico"]);
+
+    const valFranquicia = String(rawFranquicia || "").toLowerCase().trim();
+    const valStatus = String(rawStatus || "").toLowerCase().trim();
     
     const localDateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     
@@ -175,14 +197,14 @@ function parseData(rawData) {
       dateStr: localDateStr,
       hour: d.getHours(),
       dayOfWeek: d.getDay(), // 0 = Dom, 1 = Lun...
-      name: row["Nombre"] || "Anónimo",
-      phone: row["Número de Celular"] || "",
-      email: row["Correo Electrónico"] || "",
-      isNewInElectric: valStatus.includes("aún no") || valStatus.includes("aun no"),
-      status: row["¿Ya ruedas en eléctrico o aún no te subes al futuro?"] || "No respondido",
-      franchise: valFranquicia === 'sí' || valFranquicia === 'si' || row["¿Te interesa información para emprender con Honey Whale?"] === true,
-      branch: row["¿En qué sucursal estás solicitando tu certificado de $1000?"] || "Online",
-      product: row["¿Qué equipo Honey Whale vas a comprar?"] || "Aún no decido"
+      name: rawName || "Anónimo",
+      phone: rawPhone || "",
+      email: rawEmail || "",
+      isNewInElectric: valStatus.includes("todavía no") || valStatus.includes("todavia no") || valStatus.includes("no me subo") || valStatus === "no",
+      status: rawStatus || "No respondido",
+      franchise: valFranquicia === 'sí' || valFranquicia === 'si' || rawFranquicia === true,
+      branch: rawBranch || "Online",
+      product: rawProduct || "Aún no decido"
     };
   });
 
@@ -617,7 +639,7 @@ function generateMockData() {
     "Puebla, Av. 2 Poniente 1103."
   ];
   const productos = ["Scooter", "Bicicleta y Motonetas", "Moto y Trimoto"];
-  const estados = ["Sí", "aún no te subes al futuro"];
+  const estados = ["Si, ya ruedo en uno.", "No, todavía no me subo."];
   
   const data = [];
   const totalLeads = 185;
@@ -654,7 +676,7 @@ function generateMockData() {
       "Nombre": `Cliente Hoy ${j+1}`,
       "Número de Celular": `559999888${j}`,
       "Correo Electrónico": `nuevo${j}@example.com`,
-      "¿Ya ruedas en eléctrico o aún no te subes al futuro?": "aún no te subes al futuro",
+      "¿Ya ruedas en eléctrico o aún no te subes al futuro?": "No, todavía no me subo.",
       "¿Te interesa información para emprender con Honey Whale?": "Sí",
       "¿En qué sucursal estás solicitando tu certificado de $1000?": "Vallarta 1696",
       "¿Qué equipo Honey Whale vas a comprar?": "Scooter"
