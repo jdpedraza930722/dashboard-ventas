@@ -49,8 +49,21 @@ async function init() {
     // Intentar webhook si está configurado
     if (CONFIG.webhookUrl && CONFIG.webhookUrl.trim() !== "") {
       try {
-        const response = await fetch(CONFIG.webhookUrl);
-        if (!response.ok) throw new Error("Webhook falló");
+        const fetchOptions = {
+          method: 'GET', // Cambiado a GET ya que no hay body
+          headers: {
+            'Accept': 'application/json',
+            'Content-Type': 'application/json'
+          }
+        };
+        
+        // Agregar token si existe en la configuración
+        if (CONFIG.webhookToken && CONFIG.webhookToken.trim() !== "") {
+          fetchOptions.headers['x-api-key'] = CONFIG.webhookToken;
+        }
+
+        const response = await fetch(CONFIG.webhookUrl, fetchOptions);
+        if (!response.ok) throw new Error(`Webhook falló con estado ${response.status}`);
         rawData = await response.json();
         document.getElementById('error-toast').classList.add('hidden');
       } catch(e) {
@@ -94,10 +107,31 @@ function showError(msg) {
 // ------------------------------------------------------------------
 
 function parseData(rawData) {
+  console.log("Datos crudos recibidos:", rawData); // Para debug
+
+  let dataArray = rawData;
+  // Si n8n devuelve un objeto con un arreglo adentro en vez del arreglo directo
+  if (!Array.isArray(dataArray)) {
+    if (dataArray && Array.isArray(dataArray.data)) {
+      dataArray = dataArray.data;
+    } else if (dataArray && Array.isArray(dataArray.items)) {
+      dataArray = dataArray.items;
+    } else {
+      console.error("Estructura no reconocida:", rawData);
+      throw new Error("El formato de datos no es un arreglo válido");
+    }
+  }
+
+  // N8n suele envolver los datos en una propiedad "json" internamente
+  dataArray = dataArray.map(item => item.json ? item.json : item);
+
+  // Filtrar objetos vacíos o que no tengan Marca temporal para evitar fallos en sort
+  dataArray = dataArray.filter(row => row["Marca temporal"]);
+
   // Ordenar cronológicamente (más antiguo a más nuevo) para la línea de tiempo
-  rawData.sort((a, b) => new Date(a["Marca temporal"]) - new Date(b["Marca temporal"]));
+  dataArray.sort((a, b) => new Date(a["Marca temporal"]) - new Date(b["Marca temporal"]));
   
-  const parsed = rawData.map(row => {
+  const parsed = dataArray.map(row => {
     const d = new Date(row["Marca temporal"]);
     const valFranquicia = String(row["¿Te interesa información para emprender con Honey Whale?"]).toLowerCase().trim();
     
