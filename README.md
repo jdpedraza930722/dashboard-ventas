@@ -1,59 +1,55 @@
-# Dashboard de Campaña - Honey Whale
+# Dashboard de Campaña - Bono Verde (Honey Whale) 🚀
 
-Herramienta web standalone para visualizar las métricas y el rendimiento de las campañas de captación de leads de Honey Whale a través de n8n.
+Este es el panel de control oficial (Dashboard Analytics) para monitorear en tiempo real el rendimiento de la campaña promocional "Bono Verde". Diseñado con un enfoque *mobile-first*, estética premium de Glassmorphism (Modo Oscuro) y enfocado en el alto rendimiento sin frameworks pesados.
 
-## Arquitectura
+## 🌟 Características Principales
 
-Este proyecto está construido sin dependencias de build steps (No requiere Node.js, Vite, Webpack ni instalación de paquetes). 
-Es puro HTML, CSS y JavaScript Vanilla.
+*   **Diseño Premium (Glassmorphism):** Interfaz inmersiva con fondos oscuros ahumados, transparencias y bordes de cristal que eleva la percepción de la marca usando la paleta oficial (Amarillo y Oscuro).
+*   **Filtro Global Inteligente:** Motor de filtrado en tiempo real que recalcula todos los KPIs, gráficas y mapas de calor al instante (Hoy, 7 Días, Mes o Rango Personalizado).
+*   **Selector de Rango de Fechas (Flatpickr):** Calendario tipo Modal flotante, estilizado nativamente con el diseño de la app, que permite cruzar datos de fechas exactas.
+*   **KPIs Interactivos y Animados:** Los contadores numéricos realizan animaciones de cuenta ascendente al cargar, y las tarjetas presentan micro-interacciones de levitación (*hover-lift*) con sutiles sombras lumínicas.
+*   **Datos en Tiempo Real (Webhook n8n):** Capacidad de consumir un flujo JSON en vivo y procesar cientos de registros en milisegundos directamente en el navegador.
 
-- `index.html`: Esqueleto de la aplicación y la interfaz de usuario. Usa Tailwind CSS vía CDN.
-- `styles.css`: Estilos personalizados, paleta de colores de Honey Whale (Neón), utilidades Glassmorphism y animaciones.
-- `config.js`: Archivo de configuración global (URL del webhook, intervalo de refresco).
-- `app.js`: Lógica de la aplicación, peticiones de red, manipulación de datos y renderizado de gráficas con Chart.js (vía CDN).
+## 🛠️ Stack Tecnológico
 
-## Configuración
+El proyecto se mantiene ágil e hiper-rápido, evitando frameworks pesados de frontend (No React/Angular). Todo sucede directamente en el cliente.
 
-Para conectar el dashboard con los datos reales de la campaña, debes editar el archivo `config.js`:
+*   **HTML5 / Vanilla JavaScript:** Lógica central y manipulación del DOM nativa.
+*   **TailwindCSS (v3 via CDN):** Motor de estilos y utilidades para diseño responsivo y efectos Glassmorphism.
+*   **Chart.js:** Motor gráfico para renderizar evolución temporal, distribución de pastel y diagramas de barras horizontales.
+*   **Flatpickr:** Calendario avanzado y ultraligero para el selector de rangos de fechas personalizados.
+*   **Feather Icons / Lucide:** Iconografía minimalista embebida como SVGs nativos para cero tiempos de carga extra.
 
-```javascript
-const CONFIG = {
-  webhookUrl: "https://n8n.tudominio.com/webhook/campana-hw", // Reemplaza esto con tu URL de n8n
-  campañaNombre: "Campaña Verano 2026",
-  refreshInterval: 300, // Cada cuánto tiempo se recargan los datos (en segundos)
-  sucursales: [],
-};
+## 📂 Estructura de Archivos
+
+```text
+dashboard-ventas/
+├── index.html          # Vista principal y esqueleto de la aplicación
+├── README.md           # Documentación del proyecto
+├── css/
+│   └── styles.css      # Reglas CSS puras, overrides de Flatpickr y animaciones
+└── js/
+    ├── app.js          # Cerebro del dashboard: Fetching, parseo, filtros y renderizado (Chart.js)
+    ├── config.js       # Variables de configuración (URL del webhook, intervalo de refresh)
+    └── mockData.js     # Datos generados aleatoriamente para pruebas sin servidor
 ```
 
-> **Nota importante:** Si la variable `webhookUrl` se deja vacía (`""`) o la petición al servidor falla (por ejemplo por un error de CORS o de red), la aplicación generará automáticamente **Mock Data (Datos de Prueba)** para que puedas visualizar y probar el diseño completo de la interfaz sin necesidad de tener el backend listo.
+## ⚙️ Configuración y Despliegue
 
-## Estructura del Webhook (JSON)
+Este dashboard es **100% estático**. No requiere Node.js, compilación ni servidores backend.
 
-La aplicación espera que el webhook de n8n devuelva un arreglo (`Array`) de objetos JSON con exactamente estas claves (nombres de columna de Google Sheets):
+1.  **Ajustar Configuración:**
+    Abre `js/config.js` y asegúrate de apuntar a tu Webhook de n8n o tu API:
+    ```javascript
+    const CONFIG = {
+      webhookUrl: "TU_URL_DE_N8N_AQUI", // Dejar vacío para usar datos de prueba
+      campañaNombre: "Bono Verde",
+      refreshInterval: 300 // Autorecarga en segundos (0 para desactivar)
+    };
+    ```
+2.  **Despliegue:**
+    Sube la carpeta completa a cualquier servidor de archivos estáticos (GitHub Pages, Vercel, Netlify, o un simple Bucket S3/Apache).
+3.  **Listo.** Solo abre `index.html` en el navegador y el panel cobrará vida.
 
-```json
-[
-  {
-    "Marca temporal": "2026-06-11T14:30:00.000Z",
-    "Nombre": "Juan Pérez",
-    "Número de Celular": "5512345678",
-    "Correo Electrónico": "juan@example.com",
-    "¿Ya ruedas en eléctrico o aún no te subes al futuro?": "Sí",
-    "¿Por qué medio prefieres recibir el Certificado de descuento de $1000?": "WhatsApp",
-    "¿Te interesa información para emprender con Honey Whale?": "No",
-    "¿En qué sucursal estás solicitando tu certificado de $1000?": "CDMX Centro",
-    "¿Qué equipo Honey Whale vas a comprar?": "Scooter X1"
-  }
-]
-```
-
-## Despliegue
-
-Ya que es un proyecto de archivos estáticos simples, puedes alojarlo en cualquier lugar:
-
-1. **GitHub Pages:** Sube los archivos a un repositorio y habilita Pages apuntando a la rama `main`.
-2. **Netlify:** Arrastra y suelta la carpeta `dashboard-ventas` en la consola de Netlify Drop.
-3. **Servidor local / Google Drive:** Puedes incluso abrir el archivo `index.html` directamente haciendo doble clic en él en tu computadora.
-
-## Notas sobre privacidad
-En la tabla de últimos registros del dashboard, los correos electrónicos y teléfonos se ofuscan visualmente usando `***` para mantener la privacidad si el dashboard se visualiza en áreas públicas de la sucursal.
+---
+*Diseñado con pasión analítica.*
