@@ -211,7 +211,7 @@ async function init() {
     globalData = parseData(rawData);
     applyFilters();
 
-    document.getElementById('last-updated').textContent = `Actualizado: ${new Date().toLocaleTimeString()}`;
+    document.getElementById('last-updated').textContent = `Actualizado: ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
   } catch (error) {
     console.error(error);
     showError("Error crítico procesando los datos.");
@@ -459,7 +459,7 @@ function renderKPIs(data) {
   const trendEl = document.getElementById("kpi-trend");
   if (trendEl) {
     trendEl.textContent = trendText;
-    trendEl.className = `text-xs font-semibold px-2 py-0.5 rounded mb-0.5 ${trendClass}`;
+    trendEl.className = `text-[10px] sm:text-xs whitespace-nowrap font-semibold px-1.5 sm:px-2 py-0.5 rounded mb-0.5 ${trendClass}`;
   }
 
   // Nuevos en Eléctrico
@@ -917,7 +917,7 @@ function openLeadsModal() {
     globalFranchiseLeads.forEach(lead => {
       // Formatear teléfono si es posible, o mostrarlo directo
       const phoneDisplay = lead.phone || 'Sin número';
-            // Crear botón de WhatsApp
+      // Crear botón de WhatsApp
       const cleanPhone = lead.phone ? lead.phone.replace(/\D/g, '') : '';
       let waButton = `<span class="text-xs text-gray-600">No disp.</span>`;
       if (cleanPhone.length >= 10) {
