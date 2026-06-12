@@ -1,55 +1,75 @@
-# Dashboard de Campaña - Bono Verde (Honey Whale) 🚀
+# Honey Whale - Dashboard de Campaña VIP
 
-Este es el panel de control oficial (Dashboard Analytics) para monitorear en tiempo real el rendimiento de la campaña promocional "Bono Verde". Diseñado con un enfoque *mobile-first*, estética premium de Glassmorphism (Modo Oscuro) y enfocado en el alto rendimiento sin frameworks pesados.
+Este proyecto es un **Dashboard Gerencial** diseñado con altos estándares de UI/UX (Glassmorphism, Dark Mode) para visualizar en tiempo real métricas clave, evolución temporal y perfiles de prospectos B2B (Contactos VIP).
 
-## 🌟 Características Principales
+## Características Principales
 
-*   **Diseño Premium (Glassmorphism):** Interfaz inmersiva con fondos oscuros ahumados, transparencias y bordes de cristal que eleva la percepción de la marca usando la paleta oficial (Amarillo y Oscuro).
-*   **Filtro Global Inteligente:** Motor de filtrado en tiempo real que recalcula todos los KPIs, gráficas y mapas de calor al instante (Hoy, 7 Días, Mes o Rango Personalizado).
-*   **Selector de Rango de Fechas (Flatpickr):** Calendario tipo Modal flotante, estilizado nativamente con el diseño de la app, que permite cruzar datos de fechas exactas.
-*   **KPIs Interactivos y Animados:** Los contadores numéricos realizan animaciones de cuenta ascendente al cargar, y las tarjetas presentan micro-interacciones de levitación (*hover-lift*) con sutiles sombras lumínicas.
-*   **Datos en Tiempo Real (Webhook n8n):** Capacidad de consumir un flujo JSON en vivo y procesar cientos de registros en milisegundos directamente en el navegador.
+1. **Diseño Premium (Glassmorphism)**
+   - Paneles translúcidos con efecto de desenfoque de fondo.
+   - Interfaz limpia, oscura ("Dark Mode") con acentos en color institucional (Amarillo Honey Whale).
+   - Tipografía moderna (Inter) orientada a la legibilidad financiera y de KPIs.
 
-## 🛠️ Stack Tecnológico
+2. **Responsividad Total**
+   - **Móviles**: Menú colapsable tipo "Hamburguesa", diseño de barra superior optimizado, botones anclados (sticky) para una interacción nativa, reubicación inteligente de columnas en la tabla de contactos VIP.
+   - **Escritorio**: Grillas distribuidas para aprovechar todo el ancho de pantalla.
 
-El proyecto se mantiene ágil e hiper-rápido, evitando frameworks pesados de frontend (No React/Angular). Todo sucede directamente en el cliente.
+3. **Métricas en Tiempo Real**
+   - KPI's inteligentes que comparan el desempeño contra el día anterior.
+   - Gráficos interactivos generados con `Chart.js`:
+     - Evolución temporal de canjes (Líneas suavizadas).
+     - Desempeño de sucursales (Barras horizontales).
+     - Preferencias de productos (Anillos/Doughnut).
+     - Mapa de Calor de Horarios Pico (Heatmap renderizado dinámicamente).
+     - Preferencias cruzadas Novatos vs Expertos (Radar Chart).
 
-*   **HTML5 / Vanilla JavaScript:** Lógica central y manipulación del DOM nativa.
-*   **TailwindCSS (v3 via CDN):** Motor de estilos y utilidades para diseño responsivo y efectos Glassmorphism.
-*   **Chart.js:** Motor gráfico para renderizar evolución temporal, distribución de pastel y diagramas de barras horizontales.
-*   **Flatpickr:** Calendario avanzado y ultraligero para el selector de rangos de fechas personalizados.
-*   **Feather Icons / Lucide:** Iconografía minimalista embebida como SVGs nativos para cero tiempos de carga extra.
+4. **Filtros Avanzados (Flatpickr)**
+   - Filtro de fecha predefinido (Hoy, Últimos 7 Días, Este Mes, Histórico).
+   - Calendario personalizado (Rango) adaptado al tema Glassmorphism para una experiencia sin costuras.
 
-## 📂 Estructura de Archivos
+5. **Expansión B2B (Módulo de Distribuidores)**
+   - Identificación automática de clientes con potencial de franquicia.
+   - Tabla interactiva con opción de contactar directamente vía WhatsApp con un mensaje predefinido.
 
-```text
-dashboard-ventas/
-├── index.html          # Vista principal y esqueleto de la aplicación
-├── README.md           # Documentación del proyecto
-├── css/
-│   └── styles.css      # Reglas CSS puras, overrides de Flatpickr y animaciones
-└── js/
-    ├── app.js          # Cerebro del dashboard: Fetching, parseo, filtros y renderizado (Chart.js)
-    ├── config.js       # Variables de configuración (URL del webhook, intervalo de refresh)
-    └── mockData.js     # Datos generados aleatoriamente para pruebas sin servidor
+## Arquitectura Técnica
+
+El proyecto sigue una arquitectura **Frontend Vanilla** limpia y sin dependencias pesadas de compilación.
+
+- **HTML5:** Estructura semántica `index.html`.
+- **CSS:** Utiliza Tailwind CSS (vía CDN) para utilidades rápidas y `css/styles.css` para reglas avanzadas (Animaciones, Glassmorphism avanzado, Override del Calendario).
+- **JavaScript:** `js/app.js` centraliza la lógica del negocio, el renderizado de gráficos y las interacciones del DOM. `js/config.js` maneja los tokens y endpoints.
+- **Datos:** Conexión vía Webhook/API (Fetch API). Incluye un generador de Mock Data robusto para trabajar sin conexión o cuando la API no responde.
+
+## Cómo Ejecutarlo
+
+1. Clona o descarga el repositorio.
+2. Abre el archivo `index.html` en cualquier navegador web moderno (Chrome, Firefox, Safari, Edge).
+3. (Opcional) Usa un servidor local ligero como Live Server (Extensión de VSCode) para evitar restricciones de CORS si cambias el origen del Webhook.
+
+## Configuración (Webhooks)
+
+Para apuntar a tu propio Webhook real de Make, n8n o Zapier, edita el archivo `js/config.js`:
+
+```javascript
+const CONFIG = {
+  webhookUrl: "TU_URL_DE_WEBHOOK_AQUI",
+  webhookToken: "TOKEN_OPCIONAL_SI_APLICA"
+};
 ```
 
-## ⚙️ Configuración y Despliegue
+## Estructura de Carpetas
 
-Este dashboard es **100% estático**. No requiere Node.js, compilación ni servidores backend.
-
-1.  **Ajustar Configuración:**
-    Abre `js/config.js` y asegúrate de apuntar a tu Webhook de n8n o tu API:
-    ```javascript
-    const CONFIG = {
-      webhookUrl: "TU_URL_DE_N8N_AQUI", // Dejar vacío para usar datos de prueba
-      campañaNombre: "Bono Verde",
-      refreshInterval: 300 // Autorecarga en segundos (0 para desactivar)
-    };
-    ```
-2.  **Despliegue:**
-    Sube la carpeta completa a cualquier servidor de archivos estáticos (GitHub Pages, Vercel, Netlify, o un simple Bucket S3/Apache).
-3.  **Listo.** Solo abre `index.html` en el navegador y el panel cobrará vida.
+```
+dashboard-ventas/
+├── index.html           # Vista principal
+├── README.md            # Documentación
+├── assets/
+│   └── hw.jpg           # Logo de la empresa
+├── css/
+│   └── styles.css       # Estilos personalizados, keyframes y scrollbars
+└── js/
+    ├── config.js        # Configuración de URLs y credenciales
+    └── app.js           # Lógica principal, gráficas y procesamiento
+```
 
 ---
-*Diseñado con pasión analítica.*
+*Diseñado para convertir datos en decisiones estratégicas de forma elegante.*

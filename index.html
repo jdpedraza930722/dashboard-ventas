@@ -23,6 +23,9 @@
               panel: '#111111'
             }
           },
+          screens: {
+            'xs': '375px',
+          },
           fontFamily: {
             sans: ['Inter', 'sans-serif'],
           }
@@ -49,27 +52,27 @@
   </div>
 
   <!-- Navbar -->
-  <nav class="glass-panel mx-2 sm:mx-4 mt-2 sm:mt-4 px-3 sm:px-6 py-2 sm:py-4 flex justify-between items-center gap-1.5 sm:gap-4 sticky top-2 sm:top-4 z-50">
-    <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+  <nav class="glass-panel mx-2 sm:mx-4 mt-2 sm:mt-4 px-3 sm:px-6 py-2 xs:py-3 sm:py-4 flex justify-between items-center gap-1.5 xs:gap-3 sm:gap-4 sticky top-2 sm:top-4 z-50">
+    <div class="flex items-center gap-2 xs:gap-3 min-w-0">
       <img src="assets/hw.jpg" alt="Honey Whale"
         onerror="this.src='https://ui-avatars.com/api/?name=HW&background=FDCB09&color=000&rounded=true'"
-        class="w-8 h-8 sm:w-10 sm:h-10 rounded-full object-cover border-2 border-brand-yellow flex-shrink-0 shadow-[0_0_10px_rgba(253,203,9,0.2)]">
+        class="w-10 h-10 xs:w-11 xs:h-11 sm:w-12 sm:h-12 rounded-full object-cover border-2 border-brand-yellow flex-shrink-0 shadow-[0_0_10px_rgba(253,203,9,0.2)]">
       <div class="min-w-0">
-        <h1 class="text-sm sm:text-xl font-bold tracking-tight text-brand-yellow truncate leading-tight" id="campaign-title">Dashboard</h1>
-        <p class="text-[10px] sm:text-xs text-gray-400 truncate leading-none mt-0.5" id="last-updated">Actualizando...</p>
+        <h1 class="text-base xs:text-lg sm:text-xl font-bold tracking-tight text-brand-yellow truncate leading-tight" id="campaign-title">Dashboard de Campaña</h1>
+        <p class="text-[10px] xs:text-xs text-gray-400 truncate leading-none mt-0.5 xs:mt-1" id="last-updated">Actualizando...</p>
       </div>
     </div>
     
-    <div class="flex items-center gap-1.5 sm:gap-4 flex-shrink-0">
-      <div id="loader" class="loader-spinner hidden w-4 h-4 sm:w-5 sm:h-5"></div>
+    <div class="flex items-center gap-1.5 xs:gap-2 sm:gap-4 flex-shrink-0">
+      <div id="loader" class="loader-spinner hidden w-4 h-4 xs:w-5 xs:h-5"></div>
 
       <!-- Custom Date Filter Dropdown -->
       <div class="relative inline-block text-left" id="date-dropdown-container">
         <button id="date-filter-btn" type="button" onclick="toggleDateMenu()"
-          class="bg-white/5 hover:bg-white/10 border border-white/10 text-white text-xs sm:text-sm font-medium rounded-lg px-2 sm:px-3 py-1.5 sm:py-2 transition-all active:scale-95 flex items-center gap-1 sm:gap-2 shadow-[0_4px_12px_rgba(0,0,0,0.3)] backdrop-blur-md">
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+          class="bg-white/5 hover:bg-white/10 border border-white/10 text-white text-xs sm:text-sm font-medium rounded-lg px-2.5 xs:px-3 sm:px-3 py-2 xs:py-2.5 sm:py-2 transition-all active:scale-95 flex items-center gap-1 sm:gap-2 shadow-[0_4px_12px_rgba(0,0,0,0.3)] backdrop-blur-md">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
             stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-            class="text-brand-yellow sm:w-[18px] sm:h-[18px]">
+            class="text-brand-yellow w-4 h-4 xs:w-[22px] xs:h-[22px] sm:w-[18px] sm:h-[18px]">
             <rect width="18" height="18" x="3" y="4" rx="2" ry="2" />
             <line x1="16" x2="16" y1="2" y2="6" />
             <line x1="8" x2="8" y1="2" y2="6" />
@@ -98,13 +101,13 @@
         <input type="text" id="flatpickr-input" class="opacity-0 absolute w-0 h-0 border-none outline-none z-[-1] pointer-events-none">
       </div>
       
-      <button id="btn-refresh" class="bg-brand-yellow hover:bg-[#E5B508] text-black px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg text-sm font-bold shadow-[0_0_15px_rgba(253,203,9,0.2)] hover:shadow-[0_0_25px_rgba(253,203,9,0.4)] transition-all active:scale-95 flex items-center gap-1.5 sm:gap-2">
-        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="sm:w-[18px] sm:h-[18px]"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 21v-5h5"/></svg>
+      <button id="btn-refresh" class="bg-brand-yellow hover:bg-[#E5B508] text-black px-2.5 xs:px-3 sm:px-3 py-2 xs:py-2.5 sm:py-2 rounded-lg text-sm font-bold shadow-[0_0_15px_rgba(253,203,9,0.2)] hover:shadow-[0_0_25px_rgba(253,203,9,0.4)] transition-all active:scale-95 flex items-center gap-1.5 sm:gap-2">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 xs:w-[22px] xs:h-[22px] sm:w-[18px] sm:h-[18px]"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 21v-5h5"/></svg>
         <span class="hidden sm:inline">Actualizar</span>
       </button>
       
-      <button onclick="toggleMobileMenu()" class="md:hidden bg-white/5 border border-white/10 hover:bg-white/10 text-white px-2 py-1.5 rounded-lg transition-all active:scale-90 flex items-center justify-center">
-        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+      <button onclick="toggleMobileMenu()" class="md:hidden bg-white/5 border border-white/10 hover:bg-white/10 text-white px-2.5 xs:px-3 py-2 xs:py-2.5 rounded-lg transition-all active:scale-90 flex items-center justify-center">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-[18px] h-[18px] xs:w-[22px] xs:h-[22px]"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
       </button>
     </div>
   </nav>
@@ -120,31 +123,31 @@
     <!-- Block 1: KPIs -->
     <div id="kpis" class="grid grid-cols-2 lg:grid-cols-5 gap-4 scroll-mt-20">
       <div
-        class="glass-panel p-5 relative overflow-hidden group hover:border-brand-yellow/30 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_8px_30px_rgba(253,203,9,0.15)]">
-        <p class="text-sm text-gray-400 mb-1">Total Canjeados</p>
-        <h2 class="text-3xl font-bold text-white" id="kpi-total">--</h2>
+        class="glass-panel p-5 relative overflow-hidden group hover:border-brand-yellow/30 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_8px_30px_rgba(253,203,9,0.15)] animate-fade-in-up stagger-1">
+        <p class="text-xs xs:text-sm sm:text-sm text-gray-400 mb-1">Total Canjeados</p>
+        <h2 class="text-2xl xs:text-3xl sm:text-3xl font-bold text-white" id="kpi-total">--</h2>
       </div>
       <div
-        class="glass-panel p-5 relative overflow-hidden group hover:border-brand-yellow/30 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_8px_30px_rgba(253,203,9,0.15)] flex flex-col justify-between">
-        <p class="text-sm text-gray-400 mb-1">Canjeados Hoy</p>
+        class="glass-panel p-5 relative overflow-hidden group hover:border-brand-yellow/30 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_8px_30px_rgba(253,203,9,0.15)] flex flex-col justify-between animate-fade-in-up stagger-2">
+        <p class="text-xs xs:text-sm sm:text-sm text-gray-400 mb-1">Canjeados Hoy</p>
         <div class="flex items-end gap-2 mt-1">
-          <h2 class="text-3xl font-bold text-white leading-none" id="kpi-today">--</h2>
-          <span class="text-xs font-semibold px-2 py-0.5 rounded bg-white/10 text-gray-300 mb-0.5"
+          <h2 class="text-2xl xs:text-3xl sm:text-3xl font-bold text-white leading-none" id="kpi-today">--</h2>
+          <span class="text-[10px] xs:text-xs sm:text-xs font-semibold px-2 py-0.5 rounded bg-white/10 text-gray-300 mb-0.5"
             id="kpi-trend">--</span>
         </div>
       </div>
       <div
-        class="glass-panel p-5 relative overflow-hidden group hover:border-brand-yellow/30 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_8px_30px_rgba(253,203,9,0.15)]">
-        <p class="text-sm text-gray-400 mb-1">Nuevos en Eléctrico</p>
-        <h2 class="text-3xl font-bold text-brand-yellow" id="kpi-franchise">--%</h2>
+        class="glass-panel p-5 relative overflow-hidden group hover:border-brand-yellow/30 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_8px_30px_rgba(253,203,9,0.15)] animate-fade-in-up stagger-3">
+        <p class="text-xs xs:text-sm sm:text-sm text-gray-400 mb-1">Nuevos en Eléctrico</p>
+        <h2 class="text-2xl xs:text-3xl sm:text-3xl font-bold text-brand-yellow" id="kpi-franchise">--%</h2>
       </div>
       <div
-        class="glass-panel p-5 relative overflow-hidden group hover:border-brand-yellow/50 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_8px_30px_rgba(253,203,9,0.15)] active:scale-[0.98] cursor-pointer"
+        class="glass-panel p-5 relative overflow-hidden group hover:border-brand-yellow/50 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_8px_30px_rgba(253,203,9,0.15)] active:scale-[0.98] cursor-pointer animate-fade-in-up stagger-4"
         onclick="openLeadsModal()" title="Clic para ver lista de Contactos VIP">
-        <p class="text-sm text-gray-400 mb-1">Potenciales Distribuidores</p>
+        <p class="text-xs xs:text-sm sm:text-sm text-gray-400 mb-1">Potenciales Distribuidores</p>
         <div class="flex items-end gap-2 mt-1">
-          <h2 class="text-3xl font-bold text-white leading-none" id="kpi-distributors">--</h2>
-          <span class="text-sm text-gray-400 mb-0.5" id="kpi-distributors-pct">(--%)</span>
+          <h2 class="text-2xl xs:text-3xl sm:text-3xl font-bold text-white leading-none" id="kpi-distributors">--</h2>
+          <span class="text-xs xs:text-sm sm:text-sm text-gray-400 mb-0.5" id="kpi-distributors-pct">(--%)</span>
         </div>
         <!-- Botón siempre visible para móviles, alojado abajo a la derecha -->
         <div
@@ -158,10 +161,10 @@
         </div>
       </div>
       <div
-        class="glass-panel p-5 relative overflow-hidden group hover:border-emerald-500/30 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_8px_30px_rgba(16,185,129,0.15)] flex justify-between items-center">
+        class="glass-panel p-5 relative overflow-hidden group hover:border-emerald-500/30 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_8px_30px_rgba(16,185,129,0.15)] flex justify-between items-center animate-fade-in-up stagger-5">
         <div class="overflow-hidden pr-2">
-          <p class="text-sm text-gray-400 mb-1">Sucursal Líder</p>
-          <h2 class="text-xl font-bold text-white mt-1 leading-tight truncate" id="kpi-branch" title="--">--</h2>
+          <p class="text-xs xs:text-sm sm:text-sm text-gray-400 mb-1">Sucursal Líder</p>
+          <h2 class="text-lg xs:text-xl sm:text-xl font-bold text-white mt-1 leading-tight truncate" id="kpi-branch" title="--">--</h2>
         </div>
         <div
           class="flex-shrink-0 w-8 h-8 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 text-xs font-bold shadow-sm"
@@ -174,8 +177,8 @@
     <!-- Charts Row 1 -->
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
       <!-- Block 6: Timeline -->
-      <div id="evolucion" class="glass-panel p-5 lg:col-span-3 flex flex-col scroll-mt-20">
-        <h3 class="text-lg font-semibold text-white mb-4">Evolución de Canjes</h3>
+      <div id="evolucion" class="glass-panel p-5 lg:col-span-3 flex flex-col scroll-mt-20 animate-fade-in-up stagger-2">
+        <h3 class="text-base sm:text-lg font-semibold text-white mb-4">Evolución de Canjes</h3>
         <div class="flex-1 relative w-full h-full min-h-[250px]">
           <canvas id="timelineChart"></canvas>
         </div>
@@ -185,16 +188,16 @@
     <!-- Charts Row 2 -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
       <!-- Block 2: Branches -->
-      <div id="sucursales" class="glass-panel p-5 flex flex-col scroll-mt-20">
-        <h3 class="text-lg font-semibold text-white mb-4">Canjes por Sucursal</h3>
+      <div id="sucursales" class="glass-panel p-5 flex flex-col scroll-mt-20 animate-fade-in-up stagger-3">
+        <h3 class="text-base sm:text-lg font-semibold text-white mb-4">Canjes por Sucursal</h3>
         <div class="flex-1 relative w-full h-full min-h-[250px]">
           <canvas id="branchesChart"></canvas>
         </div>
       </div>
 
       <!-- Block 3: Products -->
-      <div id="productos" class="glass-panel p-5 flex flex-col scroll-mt-20">
-        <h3 class="text-lg font-semibold text-white mb-4">Productos más solicitados</h3>
+      <div id="productos" class="glass-panel p-5 flex flex-col scroll-mt-20 animate-fade-in-up stagger-4">
+        <h3 class="text-base sm:text-lg font-semibold text-white mb-4">Productos más solicitados</h3>
         <div class="flex-1 relative w-full h-full min-h-[250px] flex items-center justify-center">
           <canvas id="productsChart"></canvas>
         </div>
@@ -204,9 +207,9 @@
     <!-- Block 7: Heatmap & Peak Hours & Block 5: Lead Profile -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
       <!-- Peak Hours & Heatmap -->
-      <div id="horarios" class="glass-panel p-5 scroll-mt-20">
+      <div id="horarios" class="glass-panel p-5 scroll-mt-20 animate-fade-in-up stagger-5">
         <div class="flex justify-between items-start mb-4">
-          <h3 class="text-lg font-semibold text-white">Actividad por Horario</h3>
+          <h3 class="text-base sm:text-lg font-semibold text-white">Actividad por Horario</h3>
           <div class="text-right">
             <p class="text-xs text-brand-yellow font-semibold uppercase tracking-wider">Hora Pico</p>
             <p class="text-lg font-bold text-white" id="peak-hour">--</p>
@@ -223,16 +226,16 @@
       </div>
 
       <!-- Block 5: Profile Matrix -->
-      <div id="perfil" class="glass-panel p-5 flex flex-col justify-between scroll-mt-20">
-        <h3 class="text-lg font-semibold text-white mb-4">¿Qué compran Novatos vs Expertos?</h3>
+      <div id="perfil" class="glass-panel p-5 flex flex-col justify-between scroll-mt-20 animate-fade-in-up stagger-6">
+        <h3 class="text-base sm:text-lg font-semibold text-white mb-4">¿Qué compran Novatos vs Expertos?</h3>
         <div class="grid grid-cols-2 gap-4 mb-4">
           <div class="p-3 bg-white/5 rounded-lg border border-brand-yellow/20">
-            <p class="text-xs text-gray-400">Novatos (Primera vez)</p>
-            <p class="text-xl font-bold text-brand-yellow" id="profile-new-count">--</p>
+            <p class="text-[10px] sm:text-xs text-gray-400">Novatos (Primera vez)</p>
+            <p class="text-lg sm:text-xl font-bold text-brand-yellow" id="profile-new-count">--</p>
           </div>
           <div class="p-3 bg-white/5 rounded-lg border border-white/5">
-            <p class="text-xs text-gray-400">Expertos (Ya ruedan)</p>
-            <p class="text-xl font-bold text-white" id="profile-exp-count">--</p>
+            <p class="text-[10px] sm:text-xs text-gray-400">Expertos (Ya ruedan)</p>
+            <p class="text-lg sm:text-xl font-bold text-white" id="profile-exp-count">--</p>
           </div>
         </div>
         <h4 class="text-sm font-semibold text-gray-300 mb-2 text-center">Preferencias cruzadas</h4>
