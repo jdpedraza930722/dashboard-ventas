@@ -60,14 +60,14 @@ document.addEventListener('DOMContentLoaded', () => {
       dateFormat: "Y-m-d",
       theme: "dark",
       position: "auto right",
-      onOpen: function() {
+      onOpen: function () {
         const bd = document.getElementById('calendar-backdrop');
         if (bd) {
           bd.classList.remove('hidden');
           setTimeout(() => bd.classList.remove('opacity-0'), 10);
         }
       },
-      onClose: function(selectedDates, dateStr, instance) {
+      onClose: function (selectedDates, dateStr, instance) {
         const bd = document.getElementById('calendar-backdrop');
         if (bd) {
           bd.classList.add('opacity-0');
@@ -97,10 +97,10 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 // Lógica del Menú Móvil (Hamburguesa / Drawer)
-window.toggleMobileMenu = function() {
+window.toggleMobileMenu = function () {
   const menu = document.getElementById('mobile-menu');
   const drawer = document.getElementById('mobile-drawer');
-  
+
   if (menu.classList.contains('hidden')) {
     menu.classList.remove('hidden', 'pointer-events-none');
     setTimeout(() => {
@@ -123,11 +123,11 @@ let currentFilter = 'all';
 let fpInstance = null;
 let customDateRange = [];
 
-window.toggleDateMenu = function() {
+window.toggleDateMenu = function () {
   document.getElementById('date-dropdown-menu').classList.toggle('hidden');
 };
 
-window.selectDateFilter = function(filterValue, filterLabel) {
+window.selectDateFilter = function (filterValue, filterLabel) {
   if (filterValue === 'custom') {
     document.getElementById('date-dropdown-menu').classList.add('hidden');
     currentFilter = 'custom';
@@ -917,22 +917,41 @@ function openLeadsModal() {
     globalFranchiseLeads.forEach(lead => {
       // Formatear teléfono si es posible, o mostrarlo directo
       const phoneDisplay = lead.phone || 'Sin número';
-      const emailDisplay = lead.email ? `<div class="text-gray-500 text-xs mt-0.5">${lead.email}</div>` : '';
+            // Crear botón de WhatsApp
+      const cleanPhone = lead.phone ? lead.phone.replace(/\D/g, '') : '';
+      let waButton = `<span class="text-xs text-gray-600">No disp.</span>`;
+      if (cleanPhone.length >= 10) {
+        const waLink = `https://wa.me/52${cleanPhone}?text=Hola%20${encodeURIComponent(lead.name)},%20vimos%20tu%20inter%C3%A9s%20en%20distribuir%20Honey%20Whale.`;
+        waButton = `
+          <a href="${waLink}" target="_blank" class="bg-emerald-500/10 hover:bg-emerald-500 text-emerald-400 hover:text-white border border-emerald-500/20 px-3 py-2 sm:py-1.5 rounded-lg text-xs font-bold transition-all inline-flex items-center justify-center gap-1.5 active:scale-95 shadow-sm">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+            <span class="hidden sm:inline">Contactar</span>
+          </a>
+        `;
+      }
 
       const tr = document.createElement('tr');
       tr.className = "hover:bg-brand-yellow/5 transition-colors";
       tr.innerHTML = `
-        <td class="px-5 py-4 text-gray-400">
+        <td class="px-3 sm:px-5 py-4 text-gray-400 hidden sm:table-cell">
           <div class="text-white">${lead.dateObj.toLocaleDateString()}</div>
           <div class="text-xs">${lead.dateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
         </td>
-        <td class="px-5 py-4 font-medium text-white">${lead.name}</td>
-        <td class="px-5 py-4">
-          <div class="text-white">${phoneDisplay}</div>
-          ${emailDisplay}
+        <td class="px-3 sm:px-5 py-4 min-w-0">
+          <div class="font-medium text-white truncate max-w-[150px] sm:max-w-none">${lead.name}</div>
+          <div class="text-sm text-gray-400 mt-0.5">${phoneDisplay}</div>
+          <div class="sm:hidden mt-1">
+            <span class="bg-brand-yellow/10 text-brand-yellow px-1.5 py-0.5 rounded text-[10px] border border-brand-yellow/20 whitespace-normal break-words">${lead.branch}</span>
+          </div>
         </td>
-        <td class="px-5 py-4">
-          <span class="bg-brand-yellow/10 text-brand-yellow px-2 py-1 rounded text-xs border border-brand-yellow/20">${lead.branch}</span>
+        <td class="px-3 sm:px-5 py-4 hidden sm:table-cell">
+          <div class="text-gray-300 font-medium">${lead.product}</div>
+          <div class="mt-1">
+            <span class="bg-brand-yellow/10 text-brand-yellow px-1.5 py-0.5 rounded text-[10px] border border-brand-yellow/20">${lead.branch}</span>
+          </div>
+        </td>
+        <td class="px-3 sm:px-5 py-4 text-right sm:text-center">
+          ${waButton}
         </td>
       `;
       tbody.appendChild(tr);
