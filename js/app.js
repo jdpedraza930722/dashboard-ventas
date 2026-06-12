@@ -2,6 +2,7 @@
 
 // Chart instances para poder destruirlas antes de re-renderizar
 let charts = {};
+let globalData = []; // Almacena todos los datos históricos parseados
 
 // Paleta de colores (Amarillo y Negro)
 const colors = {
@@ -35,11 +36,50 @@ document.addEventListener('DOMContentLoaded', () => {
 
   document.getElementById('btn-refresh').addEventListener('click', init);
 
+  // Cerrar el dropdown al hacer click afuera
+  document.addEventListener('click', (event) => {
+    const container = document.getElementById('date-dropdown-container');
+    if (container && !container.contains(event.target)) {
+      document.getElementById('date-dropdown-menu').classList.add('hidden');
+    }
+  });
+
   // Auto refresh
   if (CONFIG.refreshInterval > 0) {
     setInterval(() => {
       init();
     }, CONFIG.refreshInterval * 1000);
+  }
+
+  // Inicializar Flatpickr (Calendario)
+  const dateInput = document.getElementById('flatpickr-input');
+  if (dateInput) {
+    fpInstance = flatpickr(dateInput, {
+      mode: "range",
+      locale: "es",
+      dateFormat: "Y-m-d",
+      theme: "dark",
+      position: "auto right",
+      onClose: function(selectedDates, dateStr, instance) {
+        if (selectedDates.length === 2) {
+          customDateRange = selectedDates;
+          const startStr = selectedDates[0].toLocaleDateString('es-ES', { day: '2-digit', month: 'short' });
+          const endStr = selectedDates[1].toLocaleDateString('es-ES', { day: '2-digit', month: 'short' });
+          document.getElementById('date-filter-label').textContent = `${startStr} - ${endStr}`;
+          applyFilters();
+        } else if (selectedDates.length === 1) {
+          customDateRange = [selectedDates[0], selectedDates[0]];
+          const startStr = selectedDates[0].toLocaleDateString('es-ES', { day: '2-digit', month: 'short' });
+          document.getElementById('date-filter-label').textContent = `${startStr}`;
+          applyFilters();
+        } else {
+          // Si cierran sin seleccionar nada y estaban en custom, los mandamos a "all"
+          if (currentFilter === 'custom') {
+            selectDateFilter('all', 'Histórico Total');
+          }
+        }
+      }
+    });
   }
 });
 
@@ -64,6 +104,59 @@ window.toggleMobileMenu = function() {
     }, 300); // Igual a duration-300
   }
 };
+
+// Lógica del Filtro de Fechas Custom
+let currentFilter = 'all';
+let fpInstance = null;
+let customDateRange = [];
+
+window.toggleDateMenu = function() {
+  document.getElementById('date-dropdown-menu').classList.toggle('hidden');
+};
+
+window.selectDateFilter = function(filterValue, filterLabel) {
+  if (filterValue === 'custom') {
+    document.getElementById('date-dropdown-menu').classList.add('hidden');
+    currentFilter = 'custom';
+    // Usamos setTimeout para evitar que el click actual sea detectado por flatpickr como "click fuera" y lo cierre al instante
+    setTimeout(() => {
+      if (fpInstance) fpInstance.open();
+    }, 50);
+    return;
+  }
+
+  currentFilter = filterValue;
+  document.getElementById('date-filter-label').textContent = filterLabel;
+  document.getElementById('date-dropdown-menu').classList.add('hidden');
+  applyFilters();
+};
+
+function applyFilters() {
+  let filtered = globalData;
+  const now = new Date();
+
+  if (currentFilter === 'today') {
+    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    filtered = globalData.filter(d => d.dateStr === todayStr);
+  } else if (currentFilter === 'week') {
+    const weekAgo = new Date(now);
+    weekAgo.setDate(weekAgo.getDate() - 7);
+    filtered = globalData.filter(d => d.dateObj >= weekAgo);
+  } else if (currentFilter === 'month') {
+    const month = now.getMonth();
+    const year = now.getFullYear();
+    filtered = globalData.filter(d => d.dateObj.getMonth() === month && d.dateObj.getFullYear() === year);
+  } else if (currentFilter === 'custom' && customDateRange.length > 0) {
+    const start = new Date(customDateRange[0]);
+    start.setHours(0, 0, 0, 0);
+    const end = new Date(customDateRange[1] || customDateRange[0]);
+    end.setHours(23, 59, 59, 999);
+    filtered = globalData.filter(d => d.dateObj >= start && d.dateObj <= end);
+  }
+
+  // Actualizar UI
+  renderAll(filtered);
+}
 
 async function init() {
   setLoading(true);
@@ -102,8 +195,8 @@ async function init() {
       rawData = generateMockData();
     }
 
-    const parsedData = parseData(rawData);
-    renderAll(parsedData);
+    globalData = parseData(rawData);
+    applyFilters();
 
     document.getElementById('last-updated').textContent = `Actualizado: ${new Date().toLocaleTimeString()}`;
   } catch (error) {
