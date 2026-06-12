@@ -86,15 +86,20 @@
           </svg>
         </button>
 
-        <!-- Dropdown Menu -->
         <div id="date-dropdown-menu"
-          class="hidden absolute right-0 mt-2 w-44 origin-top-right rounded-xl bg-[#0a0a0a]/95 border border-white/10 shadow-[0_10px_40px_rgba(0,0,0,0.8)] z-[200] overflow-hidden backdrop-blur-2xl">
+          class="hidden absolute right-0 mt-2 w-48 origin-top-right rounded-xl bg-[#0a0a0a]/95 border border-white/10 shadow-[0_10px_40px_rgba(0,0,0,0.8)] z-[200] overflow-hidden backdrop-blur-2xl">
           <div class="py-1 flex flex-col">
             <a href="#" onclick="selectDateFilter('all', 'Histórico Total'); return false;" class="text-gray-300 hover:bg-brand-yellow/10 hover:text-brand-yellow px-4 py-2.5 text-sm transition-colors font-medium border-l-2 border-transparent hover:border-brand-yellow">Histórico Total</a>
             <a href="#" onclick="selectDateFilter('today', 'Hoy'); return false;" class="text-gray-300 hover:bg-brand-yellow/10 hover:text-brand-yellow px-4 py-2.5 text-sm transition-colors font-medium border-l-2 border-transparent hover:border-brand-yellow">Hoy</a>
             <a href="#" onclick="selectDateFilter('week', 'Últimos 7 Días'); return false;" class="text-gray-300 hover:bg-brand-yellow/10 hover:text-brand-yellow px-4 py-2.5 text-sm transition-colors font-medium border-l-2 border-transparent hover:border-brand-yellow">Últimos 7 Días</a>
             <a href="#" onclick="selectDateFilter('month', 'Este Mes'); return false;" class="text-gray-300 hover:bg-brand-yellow/10 hover:text-brand-yellow px-4 py-2.5 text-sm transition-colors font-medium border-l-2 border-transparent hover:border-brand-yellow">Este Mes</a>
-            <a href="#" onclick="selectDateFilter('custom', 'Rango'); return false;" class="text-gray-300 hover:bg-brand-yellow/10 hover:text-brand-yellow px-4 py-2.5 text-sm transition-colors font-medium border-l-2 border-transparent hover:border-brand-yellow border-t border-t-white/10 mt-1 pt-3">Rango</a>
+            
+            <div class="px-3 pb-2 pt-3 mt-1 border-t border-white/10">
+              <a href="#" onclick="selectDateFilter('custom', 'Rango'); return false;" class="flex items-center justify-center gap-2 w-full bg-brand-yellow/10 hover:bg-brand-yellow active:bg-brand-yellow text-brand-yellow hover:text-black active:text-black border border-brand-yellow/30 hover:border-brand-yellow active:border-brand-yellow rounded-lg px-4 py-2 text-sm transition-all active:scale-95 font-bold shadow-[0_0_10px_rgba(253,203,9,0.1)] group">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="transition-transform group-hover:scale-110 group-active:scale-110"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+                Rango
+              </a>
+            </div>
           </div>
         </div>
         <!-- Input oculto para anclar el calendario -->
