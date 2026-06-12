@@ -60,7 +60,20 @@ document.addEventListener('DOMContentLoaded', () => {
       dateFormat: "Y-m-d",
       theme: "dark",
       position: "auto right",
+      onOpen: function() {
+        const bd = document.getElementById('calendar-backdrop');
+        if (bd) {
+          bd.classList.remove('hidden');
+          setTimeout(() => bd.classList.remove('opacity-0'), 10);
+        }
+      },
       onClose: function(selectedDates, dateStr, instance) {
+        const bd = document.getElementById('calendar-backdrop');
+        if (bd) {
+          bd.classList.add('opacity-0');
+          setTimeout(() => bd.classList.add('hidden'), 300);
+        }
+
         if (selectedDates.length === 2) {
           customDateRange = selectedDates;
           const startStr = selectedDates[0].toLocaleDateString('es-ES', { day: '2-digit', month: 'short' });
